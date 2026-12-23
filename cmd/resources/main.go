@@ -32,7 +32,7 @@ func main() {
 	_, err = fmt.Sscanf(version.Number, "v%d.%d.%d", &v.FileVersion[0], &v.FileVersion[1], &v.FileVersion[2])
 	check(err)
 	v.ProductVersion = v.FileVersion
-	for key, value := range map[string]string{"FileDescription": "RAMzes Tool — Memory Diagnostics & Benchmark", "ProductName": version.Product, "CompanyName": "KOS LAB", "Comments": version.Credit, "FileVersion": version.Number, "ProductVersion": version.Number} {
+	for key, value := range map[string]string{"FileDescription": "RAMzes — Memory Diagnostics & Benchmark", "ProductName": version.Product, "CompanyName": "KOS LAB", "Comments": version.Credit, "FileVersion": version.Number, "ProductVersion": version.Number} {
 		check(v.Set(0x409, key, value))
 	}
 	rs.SetVersionInfo(v)

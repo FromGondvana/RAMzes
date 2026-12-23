@@ -18,7 +18,7 @@ import (
 func main() { os.Exit(run()) }
 func run() int {
 	c := engine.Default()
-	showVersion := flag.Bool("version", false, "print RAMzes Tool version and exit")
+	showVersion := flag.Bool("version", false, "print RAMzes version and exit")
 	flag.StringVar(&c.Mode, "mode", c.Mode, "quick, standard, deep, custom, benchmark or info")
 	flag.IntVar(&c.MiB, "mib", 0, "buffer MiB (0 = automatic)")
 	flag.IntVar(&c.Threads, "threads", c.Threads, "workers")

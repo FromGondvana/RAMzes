@@ -194,7 +194,7 @@ export function Result({
             "Проверка неполная. Для заключения запустите её снова.",
             "The run is incomplete. Start again for a full result.",
           )
-        : x.Message.includes("another RAMzes Tool") ||
+        : x.Message.includes("another RAMzes") ||
             x.Message.includes("another KOS")
           ? t(
               "Уже идёт проверка в другом окне или терминале.",

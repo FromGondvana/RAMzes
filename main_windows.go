@@ -108,7 +108,7 @@ func (a *App) Export(id, format string) (string, error) {
 	if e != nil {
 		return "", e
 	}
-	path, e := runtime.SaveFileDialog(a.ctx, runtime.SaveDialogOptions{DefaultFilename: "RAMzes-Tool-" + r.Started.Format("20060102-150405") + "." + format, Filters: []runtime.FileFilter{{DisplayName: format, Pattern: "*." + format}}})
+	path, e := runtime.SaveFileDialog(a.ctx, runtime.SaveDialogOptions{DefaultFilename: "RAMzes-" + r.Started.Format("20060102-150405") + "." + format, Filters: []runtime.FileFilter{{DisplayName: format, Pattern: "*." + format}}})
 	if path == "" || e != nil {
 		return "", e
 	}

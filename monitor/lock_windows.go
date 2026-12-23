@@ -18,7 +18,7 @@ func Acquire() (func(), error) {
 			windows.CloseHandle(h)
 		}
 		if errors.Is(err, windows.ERROR_ALREADY_EXISTS) {
-			return nil, errors.New("another RAMzes Tool run is active")
+			return nil, errors.New("another RAMzes run is active")
 		}
 		return nil, err
 	}

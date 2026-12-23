@@ -186,7 +186,7 @@ function App() {
   const t = (ru: string, en: string) => (lang === "ru" ? ru : en);
   const na = t("Недоступно", "Unavailable");
   if (!s)
-    return <main style={{ color: "white" }}>{notice || "RAMzes Tool …"}</main>;
+    return <main style={{ color: "white" }}>{notice || "RAMzes …"}</main>;
   const pages = [
     t("Обзор", "Dashboard"),
     t("Проверка памяти", "Memory Test"),
@@ -479,7 +479,7 @@ function App() {
         <h2>
           <img src="/ramzes.svg" width="36" alt="" />
           <span>
-            <span className="good">RAM</span>zes Tool
+            <span className="good">RAM</span>zes
           </span>
         </h2>
         {pages.map((v, i) => {
@@ -864,7 +864,7 @@ function App() {
               <img src="/ramzes.svg" width="108" alt="" />
               <h2>
                 <span>
-                  <span className="good">RAM</span>zes Tool
+                  <span className="good">RAM</span>zes
                 </span>
               </h2>
               <code>{s.Version} · Windows 10 / 11 x64</code>

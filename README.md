@@ -1,8 +1,10 @@
-# RAMzes Tool v0.2.1
+# RAMzes v0.2.1
 
 **Developed by KOS LAB | Oleg Kosenko**
 
-![RAMzes Tool](docs/kos-home.png)
+[Скачать RAMzes для Windows x64](https://github.com/FromGondvana/RAMzes/releases/latest)
+
+![RAMzes](docs/kos-home.png)
 
 [Об утилите](docs/about.png) · [Пример отчёта](docs/report.png)
 
@@ -10,7 +12,7 @@
 
 ## Запуск
 
-Распакуйте архив Windows x64. Запустите RAMzes-Tool.exe для графического интерфейса или ramzes-cli.exe из PowerShell. Оба файла самостоятельны, их можно переносить отдельно. Для окна требуется установленный Microsoft Edge WebView2 Runtime. Если его нет, заранее перенесите официальный автономный установщик Evergreen Standalone x64. Приложение не загружает его при старте. Для карточек DIMM используется штатный Windows PowerShell 5.1 и CIM. Неподписанные сборки могут вызвать предупреждение SmartScreen.
+Распакуйте архив Windows x64. Запустите RAMzes.exe для графического интерфейса или ramzes-cli.exe из PowerShell. Оба файла самостоятельны, их можно переносить отдельно. Для окна требуется установленный Microsoft Edge WebView2 Runtime. Если его нет, заранее перенесите официальный автономный установщик Evergreen Standalone x64. Приложение не загружает его при старте. Для карточек DIMM используется штатный Windows PowerShell 5.1 и CIM. Неподписанные сборки могут вызвать предупреждение SmartScreen.
 
 Сохраните работу перед нагрузочным тестом. На первом экране нажмите одну из трёх кнопок. Проверка начнётся сразу.
 

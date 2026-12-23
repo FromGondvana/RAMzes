@@ -14,5 +14,5 @@ $env:GOARCH = 'amd64'
 $env:CGO_ENABLED = '0'
 go build -buildvcs=false -trimpath -ldflags="-s -w" -o dist/ramzes-cli.exe ./cmd/kos
 if ($LASTEXITCODE) { throw 'CLI failed' }
-go build -buildvcs=false -trimpath -tags desktop,production,wv2runtime.error -ldflags="-s -w -H windowsgui" -o dist/RAMzes-Tool.exe .
+go build -buildvcs=false -trimpath -tags desktop,production,wv2runtime.error -ldflags="-s -w -H windowsgui" -o dist/RAMzes.exe .
 if ($LASTEXITCODE) { throw 'desktop failed' }
