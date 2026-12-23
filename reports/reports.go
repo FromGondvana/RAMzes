@@ -73,8 +73,9 @@ func Load(id string) (engine.Report, error) {
 		return r, e
 	}
 	e = json.Unmarshal(b, &r)
-	if r.Description.RU == "" {
-		r.Description = r.Explain()
+	// Use current guidance for known outcomes without rewriting archived files.
+	if s := r.Explain(); s != (engine.Summary{}) {
+		r.Description = s
 	}
 	return r, e
 }

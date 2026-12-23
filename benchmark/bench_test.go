@@ -2,6 +2,7 @@ package benchmark
 
 import (
 	"context"
+	"math"
 	"testing"
 )
 
@@ -16,10 +17,14 @@ func TestCycle(t *testing.T) {
 		}
 	}
 	n := 0
-	e := Run(context.Background(), b, 2, 1, 3, 0, func(_ string, r *Result) {
+	// Time the minimum supported buffer. The small cycle above can finish
+	// within a single Windows clock tick.
+	buf := make([]uint64, 16<<20/8)
+	e := Run(context.Background(), buf, 2, 1, 3, 0, func(_ string, r *Result) {
 		if r != nil {
 			n++
-			if !r.CacheRisk || r.GBs+r.NS <= 0 {
+			value := r.GBs + r.NS
+			if !r.CacheRisk || value <= 0 || math.IsInf(value, 0) || math.IsNaN(value) {
 				t.Fatal(r)
 			}
 		}

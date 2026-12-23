@@ -2,6 +2,7 @@ package engine
 
 import (
 	"context"
+	"kos/monitor"
 	"strings"
 	"testing"
 )
@@ -25,5 +26,23 @@ func TestSummary(t *testing.T) {
 	r := Run(ctx, Default(), nil)
 	if r.Application == "" || r.Description != r.Explain() {
 		t.Fatal(r)
+	}
+}
+
+func TestGuidance(t *testing.T) {
+	for _, test := range []struct {
+		run    Report
+		ru, en string
+	}{
+		{Report{Status: "failed", Message: monitor.Pressure.Error() + " (max 0 MiB)"}, "уменьшите", "reduce"},
+		{Report{Status: "failed", Message: "another RAMzes run is active"}, "другом окне", "Another test"},
+		{Report{Status: "failed", Errors: 2}, "прервалась", "stopped"},
+		{Report{Status: "cancelled", Config: Config{Mode: "benchmark"}}, "Измерения", "Measurements"},
+		{Report{Status: "cancelled", Config: Config{Continuous: true}}, "последнему проходу", "last pass"},
+	} {
+		s := test.run.Explain()
+		if !strings.Contains(s.RU, test.ru) || !strings.Contains(s.EN, test.en) {
+			t.Fatal(s)
+		}
 	}
 }

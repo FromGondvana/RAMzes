@@ -8,7 +8,6 @@ import {
   History,
   Gauge,
   Play,
-  Square,
   ArrowUpRight,
   Download,
   Sun,
@@ -16,7 +15,9 @@ import {
   ShieldCheck,
 } from "lucide-react";
 import "./style.css";
-import { Guide, Result, explanation, human } from "./guided";
+import { Guide, human } from "./guided";
+import { About, explanation } from "./checks";
+import { Report } from "./report";
 import { SlidersHorizontal, ChevronDown } from "lucide-react";
 export type Config = {
   Mode: string;
@@ -127,6 +128,9 @@ function App() {
     [id, select] = useState(""),
     [detail, show] = useState<Run>(),
     [notice, say] = useState("");
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [page]);
   const update = (patch: Partial<Config>) => configure({ ...cfg, ...patch });
   const fail = (e: unknown) => say(String(e));
   useEffect(() => {
@@ -185,8 +189,7 @@ function App() {
   }, [id]);
   const t = (ru: string, en: string) => (lang === "ru" ? ru : en);
   const na = t("Недоступно", "Unavailable");
-  if (!s)
-    return <main style={{ color: "white" }}>{notice || "RAMzes …"}</main>;
+  if (!s) return <main style={{ color: "white" }}>{notice || "RAMzes …"}</main>;
   const pages = [
     t("Обзор", "Dashboard"),
     t("Проверка памяти", "Memory Test"),
@@ -199,15 +202,8 @@ function App() {
     quick: t("Быстрая", "Quick"),
     standard: t("Тщательная", "Thorough"),
     deep: t("Длительная", "Extended"),
-    custom: t("Свой", "Custom"),
+    custom: t("Своя", "Custom"),
     benchmark: "Benchmark",
-  };
-  const statuses: Record<string, string> = {
-    completed: t("Завершено", "Completed"),
-    running: t("Выполняется", "Running"),
-    cancelled: t("Остановлено", "Cancelled"),
-    failed: t("Прервано", "Failed"),
-    errors: t("Есть ошибки", "Errors detected"),
   };
   const m = s.Memory,
     r = s.Report,
@@ -360,119 +356,6 @@ function App() {
       <strong>{v}</strong>
     </div>
   );
-  const report = (x: Run) => {
-    const rows = x.Results || [];
-    return (
-      <>
-        <section>
-          <header>
-            <h3>
-              {modes[x.Config.Mode]} · {statuses[x.Status]}
-            </h3>
-            <code>{clock(x.Seconds)}</code>
-          </header>
-          {x.Description && (
-            <div className="explain">
-              <img width="34" src="/ramzes.svg" alt="" />
-              <div>
-                <b>{x.Application || t("Архивный отчёт", "Archived report")}</b>
-                <p>{t(x.Description.RU, x.Description.EN)}</p>
-              </div>
-            </div>
-          )}
-          <div className="metrics">
-            {metric(t("Буфер", "Buffer"), x.Config.MiB + " MiB")}
-            {metric(t("Потоки", "Threads"), x.Config.Threads)}
-            {metric(t("Проход", "Pass"), x.Pass || "—")}
-            {metric(
-              t("Ошибки", "Errors"),
-              <span className={x.Errors ? "bad" : ""}>{x.Errors}</span>,
-            )}
-          </div>
-          <header>
-            <span>{x.Current}</span>
-            <code>
-              {x.Done} / {x.Steps} ·{" "}
-              {Math.floor((100 * x.Done) / (x.Steps || 1))}%
-            </code>
-          </header>
-          {page === 3 && (
-            <p>
-              {x.Config.Mode === "benchmark"
-                ? x.Config.BlockKiB + " KiB · " + x.Config.Rounds + " ×"
-                : x.Config.Algorithms?.join(" · ")}
-            </p>
-          )}
-          <progress value={x.Done} max={x.Steps || 1} />
-          {x.Message && <p className="bad">{x.Message}</p>}
-          {x.Status === "running" && (
-            <button className="stop" onClick={() => api.Stop().catch(fail)}>
-              <Square size={15} />
-              {t("Остановить", "Stop")}
-            </button>
-          )}
-        </section>
-        {rows.length > 0 && (
-          <section>
-            {rows.some((v) => v.CacheRisk) && (
-              <p className="warn">
-                {t(
-                  "Возможно влияние кеша. Эти результаты нельзя считать измерением только ОЗУ.",
-                  "Cache size unknown or buffer too small. Results may reflect cache performance.",
-                )}
-              </p>
-            )}
-            {(["GBs", "NS"] as const).map((key) => {
-              const sub = rows.filter((v) => v[key] > 0);
-              return sub.length ? (
-                <div key={key}>
-                  <h3>
-                    {key === "GBs"
-                      ? t("Пропускная способность · ГБ/с", "Bandwidth · GB/s")
-                      : t("Задержка · нс", "Latency · ns")}
-                  </h3>
-                  {sub.map((v) => (
-                    <div className="bar" key={v.Operation + v.Threads}>
-                      <span>
-                        {v.Operation} × {v.Threads}
-                      </span>
-                      <i
-                        style={{
-                          width:
-                            (100 * v[key]) /
-                              Math.max(...sub.map((z) => z[key])) +
-                            "%",
-                          background:
-                            v.Threads === 1 ? "var(--accent)" : "#859bf7",
-                        }}
-                      />
-                      <code>{v[key].toFixed(2)}</code>
-                    </div>
-                  ))}
-                </div>
-              ) : null;
-            })}
-          </section>
-        )}
-        {x.Faults?.map((f, i) => (
-          <section key={i}>
-            <header>
-              {f.Algorithm} · #{f.Pass}
-              <code>{f.At}</code>
-            </header>
-            <p>
-              {t("Смещение в буфере (байт)", "Buffer offset (bytes)")} +
-              {f.Offset}
-            </p>
-            <code>
-              {t("Ожидалось", "Expected")} {f.Expected} →{" "}
-              {t("Прочитано", "Actual")} {f.Actual}
-            </code>
-          </section>
-        ))}
-      </>
-    );
-  };
   return (
     <div className={theme} lang={lang}>
       <aside>
@@ -506,7 +389,10 @@ function App() {
             onClick={() => running && go(r.Config.Mode === "benchmark" ? 2 : 1)}
             className="live"
           >
-            ● {running ? statuses.running : t("Готово к работе", "Ready")}
+            ●{" "}
+            {running
+              ? t("Выполняется", "Running")
+              : t("Готово к работе", "Ready")}
           </button>
         </header>
         {notice && (
@@ -599,19 +485,16 @@ function App() {
         )}
         {(page === 1 || bench) && (
           <>
-            {(bench || (running && r.Config.Mode === "benchmark")) &&
-              r.Status &&
-              (running || r.Config.Mode === "benchmark") &&
-              report(r)}
-            {!bench && r.Status && r.Config.Mode !== "benchmark" && (
-              <Result
-                t={t}
-                clock={clock}
-                x={r}
-                stop={() => api.Stop().catch(fail)}
-                history={() => go(3)}
-              />
-            )}
+            {r.Status &&
+              (running || bench === (r.Config.Mode === "benchmark")) && (
+                <Report
+                  x={r}
+                  t={t}
+                  clock={clock}
+                  stop={() => api.Stop().catch(fail)}
+                  history={() => go(3)}
+                />
+              )}
             {!bench && !running && (
               <Guide
                 t={t}
@@ -832,8 +715,12 @@ function App() {
         {page === 3 && (
           <>
             {list.length ? (
-              <header>
-                <select value={id} onChange={(e) => select(e.target.value)}>
+              <header className="export">
+                <select
+                  aria-label={t("Дата запуска", "Run date")}
+                  value={id}
+                  onChange={(e) => select(e.target.value)}
+                >
                   {list.map((v) => (
                     <option key={v} value={v}>
                       {new Date(Number(v.split(".")[0]) / 1e6).toLocaleString(
@@ -842,55 +729,31 @@ function App() {
                     </option>
                   ))}
                 </select>
-                {["json", "csv"].map((fmt) => (
+                {["txt", "json", "csv"].map((fmt) => (
                   <button
                     key={fmt}
-                    onClick={() => api.Export(id, fmt).then(say).catch(fail)}
+                    disabled={!detail}
+                    onClick={() =>
+                      api
+                        .Export(id, fmt === "txt" ? "txt-" + lang : fmt)
+                        .then(say)
+                        .catch(fail)
+                    }
                   >
                     <Download size={16} />
-                    {fmt.toUpperCase()}
+                    {fmt === "txt"
+                      ? t("Сохранить TXT", "Save TXT")
+                      : fmt.toUpperCase()}
                   </button>
                 ))}
               </header>
             ) : (
               <p>{t("История пуста", "No runs yet")}</p>
             )}
-            {detail && report(detail)}
+            {detail && <Report key={id} x={detail} t={t} clock={clock} />}
           </>
         )}
-        {page === 5 && (
-          <>
-            <section className="about">
-              <img src="/ramzes.svg" width="108" alt="" />
-              <h2>
-                <span>
-                  <span className="good">RAM</span>zes
-                </span>
-              </h2>
-              <code>{s.Version} · Windows 10 / 11 x64</code>
-              <p>
-                {t(
-                  "Проверяет стабильность оперативной памяти и измеряет скорость и задержку доступа. Для работы не нужен интернет.",
-                  "Tests RAM stability and measures memory bandwidth and latency. Works offline.",
-                )}
-              </p>
-              <div className="credit">{s.Credit}</div>
-            </section>
-            <section>
-              <h3>{t("Что проверяет утилита", "What gets tested")}</h3>
-              <p>
-                {t(
-                  "Программа записывает данные в выделенную Windows память и сверяет их после чтения. Выбрать конкретную планку нельзя. Если ошибки повторяются, сохраните отчёт и проверьте модули отдельно.",
-                  "The app writes patterns to memory allocated by Windows and reads them back. It cannot select an individual module. If errors recur, save the report and test the modules separately.",
-                )}
-              </p>
-              <button onClick={() => go(3)}>
-                <History size={17} />
-                {t("Открыть историю", "Open history")}
-              </button>
-            </section>
-          </>
-        )}
+        {page === 5 && <About s={s} t={t} history={() => go(3)} />}
         {page === 4 && (
           <section>
             <h3>{t("Оформление", "Appearance")}</h3>

@@ -98,6 +98,9 @@ func (a *App) Export(id, format string) (string, error) {
 	}
 	var b []byte
 	switch format {
+	case "txt-ru", "txt-en":
+		b = reports.Text(r, format[4:])
+		format = "txt"
 	case "csv":
 		b, e = reports.CSV(r)
 	case "json":
