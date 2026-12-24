@@ -1,6 +1,8 @@
-# RAMzes v0.3.0-alpha.3 для Windows x64
+# RAMzes v0.3.0-alpha.4 для Windows x64
 
 Программа использует Rust, React и WebView2. Запуск не требует установки Go, Rust или Node.js.
+
+В alpha.4 все десять проверок выполняются в общем ядре ramzes-core. Сборка Windows работает отдельно от тестовой программы для UEFI.
 
 ## Первый запуск
 

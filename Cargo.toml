@@ -1,10 +1,17 @@
 [package]
 name = "ramzes"
-version = "0.3.0-alpha.3"
+version = "0.3.0-alpha.4"
 edition = "2024"
 default-run = "ramzes-cli"
 
+[workspace]
+members = ["crates/ramzes-core"]
+default-members = [".", "crates/ramzes-core"]
+exclude = ["boot-probe"]
+resolver = "3"
+
 [dependencies]
+ramzes-core = {path = "crates/ramzes-core"}
 serde = {version = "1", features = ["derive"]}
 serde_json = "1"
 chrono = {version = "0.4", features = ["serde"]}

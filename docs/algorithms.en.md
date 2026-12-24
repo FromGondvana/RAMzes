@@ -2,6 +2,8 @@
 
 **English** · [Русский](algorithms.md) · [RAMzes](../README.md)
 
+All ten algorithms share the [ramzes-core](../crates/ramzes-core/src/lib.rs) implementation.
+
 Each worker owns a separate range of u64 words. Tests use read_volatile and write_volatile without bypassing the CPU cache. Report offsets are in bytes from the start of the buffer.
 
 ## Test presets

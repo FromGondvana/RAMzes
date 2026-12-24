@@ -1,0 +1,11 @@
+[package]
+name = "ramzes-boot-probe"
+version = "0.3.0-alpha.4"
+edition = "2024"
+publish = false
+
+[workspace]
+
+[dependencies]
+ramzes-core = {path="../crates/ramzes-core"}
+uefi = {version="0.36",default-features=false,features=["panic_handler"]}

@@ -4,7 +4,8 @@ mod patterns;
 pub mod platform;
 pub mod reports;
 use chrono::{DateTime, Utc};
-pub use patterns::NAMES;
+pub use ramzes_core::NAMES;
+use ramzes_core::{Algorithm, Step};
 use serde::{Deserialize, Serialize};
 use std::sync::{
     Mutex,
@@ -344,7 +345,7 @@ fn execute(
                     c.checks.store(0, Relaxed);
                     c.wait_ms.store(0, Relaxed);
                     r.current = NAMES[algorithm].into();
-                    r.checks_total = patterns::CHECKS[algorithm] * cfg.threads;
+                    r.checks_total = Algorithm::ALL[algorithm].checks() * cfg.threads;
                     c.snapshot(r, start);
                     update(r);
                     thread::scope(|s| {
@@ -359,17 +360,18 @@ fn execute(
                             let done = tx.clone();
                             s.spawn(move || {
                                 let _done = done;
-                                let mut worker = patterns::Worker {
-                                    control: c,
-                                    base,
+                                let mut host = patterns::DesktopHost { control: c, start };
+                                let step = Step {
+                                    base_words: base,
                                     pass,
-                                    algorithm,
+                                    algorithm: Algorithm::ALL[algorithm],
                                     fade: Duration::from_secs(cfg.fade_seconds as u64),
-                                    start,
-                                    #[cfg(test)]
-                                    inject: false,
                                 };
-                                let _ = worker.run(chunk);
+                                if let Err(ramzes_core::Error::InvalidRange) =
+                                    step.run(chunk, &mut host)
+                                {
+                                    c.fail("invalid worker range".into());
+                                }
                             });
                         }
                         drop(tx);
@@ -491,21 +493,37 @@ mod tests {
         let start = Instant::now();
         thread::scope(|s| {
             for i in 0..4 {
-                let mut worker = patterns::Worker {
-                    control: &c,
-                    base: i * 128,
-                    pass: 1,
-                    algorithm: 5,
-                    fade: Duration::ZERO,
-                    start,
-                    inject: true,
-                };
-                s.spawn(move || assert!(worker.run(&mut [0; 128]).is_err()));
+                use ramzes_core::{Host, Mismatch};
+                let mut host = patterns::DesktopHost { control: &c, start };
+                s.spawn(move || {
+                    host.mismatch(Mismatch {
+                        algorithm: Algorithm::Modulo,
+                        pass: 1,
+                        offset: (i * 128 + 10) * 8,
+                        expected: 0,
+                        actual: 1 << 42,
+                        rereads: [1 << 42; 3],
+                    });
+                    assert!(host.cancelled());
+                });
             }
         });
         let result = finalize(r, &c, start, Ok(()));
         assert_eq!(result.errors, 1);
         assert_eq!(result.status, "errors");
+        assert_eq!(result.faults[0].actual, "0x0000040000000000");
+        assert_eq!(
+            result.faults[0].changes.as_ref().unwrap().xor,
+            result.faults[0].actual
+        );
+        assert!(
+            result.faults[0]
+                .rereads
+                .as_ref()
+                .unwrap()
+                .iter()
+                .all(|v| v == &result.faults[0].actual)
+        );
         assert_eq!(result.faults[0].algorithm, "Modulo Pattern");
         assert!(result.description.en.contains("first mismatch"));
         let json = serde_json::to_value(&result).unwrap();
@@ -518,20 +536,23 @@ mod tests {
         let c = Control::default();
         thread::scope(|s| {
             for (i, slice) in words.chunks_mut(1026).enumerate() {
-                let mut worker = patterns::Worker {
+                let mut host = patterns::DesktopHost {
                     control: &c,
-                    algorithm: 0,
-                    base: i * 1026,
+                    start: Instant::now(),
+                };
+                let step = Step {
+                    algorithm: Algorithm::Address,
+                    base_words: i * 1026,
                     pass: 1,
                     fade: Duration::ZERO,
-                    start: Instant::now(),
-                    inject: true,
                 };
-                s.spawn(move || worker.run(slice).unwrap());
+                s.spawn(move || step.run(slice, &mut host).unwrap());
             }
         });
-        let mut offsets: Vec<_> = c.faults.lock().unwrap().iter().map(|f| f.offset).collect();
-        offsets.sort_unstable();
-        assert_eq!(offsets, [80, 1036 * 8]);
+        assert!(c.faults.lock().unwrap().is_empty());
+        assert_eq!(c.checks.load(Relaxed), 2);
+        for (i, w) in words.iter().enumerate() {
+            assert_eq!(*w, (i * 8) as u64);
+        }
     }
 }

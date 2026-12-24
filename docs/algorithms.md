@@ -2,6 +2,8 @@
 
 [English](algorithms.en.md) · **Русский** · [RAMzes](../README.ru.md)
 
+Все десять алгоритмов реализованы в [ramzes-core](../crates/ramzes-core/src/lib.rs).
+
 Проверки используют read_volatile и write_volatile для u64. Это не отключает кеш процессора. Смещения в отчёте отсчитываются в байтах от начала буфера.
 
 | Алгоритм | Запись и контроль |

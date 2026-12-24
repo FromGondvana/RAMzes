@@ -17,6 +17,10 @@ Check newly installed memory for errors or compare bandwidth and latency before 
 
 ![RAMzes Memory Test showing Quick, Thorough, and Extended tests with estimated memory sizes](docs/screenshots/ramzes-home.en.png)
 
+## Shared core in v0.3.0-alpha.4
+
+Desktop and CLI run the same ten algorithms from [ramzes-core](crates/ramzes-core/src/lib.rs), a Rust library with no standard library or external dependencies. A separate [UEFI x64 probe](boot-probe/README.md) exercises the core on a 4 MiB buffer under QEMU. Use the Windows app for regular diagnostics.
+
 ## New in v0.3.0-alpha.3
 
 1. In **History**, open a report with mismatches. Under **Retest failed checks** select 1, 3, 5 or 10 passes and the original size or automatic sizing up to 512 MiB. The new report selects the original for comparison. Physical pages can differ.
