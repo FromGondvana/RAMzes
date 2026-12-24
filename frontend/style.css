@@ -639,3 +639,41 @@ strong {
 .compare label {
   justify-content: space-between;
 }
+.tools {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin: 12px 0;
+}
+.tools input[type="text"],
+.tools > select {
+  min-width: 0;
+  flex: 1;
+  cursor: text;
+}
+.tools > select {
+  cursor: pointer;
+  min-width: 165px;
+}
+.presets {
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 14px 18px;
+  margin: 16px 0;
+}
+.presets .tools > * {
+  background: var(--panel);
+}
+.retest h3 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.retest label {
+  gap: 7px;
+}
+.retest .tools {
+  gap: 12px 22px;
+}

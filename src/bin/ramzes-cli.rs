@@ -34,7 +34,7 @@ fn cli() -> Result<u8, Box<dyn std::error::Error>> {
             }
             "help" | "h" => {
                 println!(
-                    "{TITLE}\n-mode quick|standard|deep|custom|benchmark|info\n-mib 0 (auto) -threads {} -reserve 1024 -passes 1 -fade 60 -continuous\n-block 64 -rounds 3 -csv <new file>\n-algorithms \"{}\"\n-version",
+                    "{TITLE}\n-mode quick|standard|deep|custom|benchmark|info\n-mib 0 (auto) -threads {} -reserve 1024 -passes 1 -fade 60 -continuous -stop-on-error\n-block 64 -rounds 3 -csv <new file>\n-algorithms \"{}\"\n-version",
                     cfg.threads,
                     NAMES.join(",")
                 );
@@ -48,11 +48,16 @@ fn cli() -> Result<u8, Box<dyn std::error::Error>> {
             "fade" => cfg.fade_seconds = value()?.parse()?,
             "block" => cfg.block_kib = value()?.parse()?,
             "rounds" => cfg.rounds = value()?.parse()?,
-            "continuous" => {
-                cfg.continuous = if flag.contains('=') {
+            "continuous" | "stop-on-error" => {
+                let enabled = if flag.contains('=') {
                     value()?.parse()?
                 } else {
                     true
+                };
+                if key == "continuous" {
+                    cfg.continuous = enabled
+                } else {
+                    cfg.stop_on_error = enabled
                 }
             }
             "algorithms" => cfg.algorithms = value()?.split(',').map(|s| s.trim().into()).collect(),

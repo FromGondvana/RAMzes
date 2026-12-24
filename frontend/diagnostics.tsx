@@ -123,7 +123,13 @@ export function Compare({
   t: T;
   load: (id: string) => Promise<Run>;
 }) {
-  const [base, setBase] = useState("");
+  const [base, setBase] = useState(() =>
+    x.Config.RetestOf &&
+    x.Config.RetestOf !== id &&
+    ids.includes(x.Config.RetestOf)
+      ? x.Config.RetestOf
+      : "",
+  );
   const [other, setOther] = useState<Run>();
   const [error, setError] = useState("");
   useEffect(() => {
@@ -154,6 +160,7 @@ export function Compare({
       [t("Статус", "Status"), outcome(other, t), outcome(x, t)],
       [t("Объём, МиБ", "Size, MiB"), a.MiB, b.MiB],
       [t("Потоки", "Threads"), a.Threads, b.Threads],
+      [t("Проходы", "Passes"), other.Pass || "—", x.Pass || "—"],
       [
         t("Выполнено этапов", "Completed steps"),
         other.Done + "/" + other.Steps,
@@ -211,6 +218,14 @@ export function Compare({
           ))}
         </select>
       </label>
+      {base && base === x.Config.RetestOf && (
+        <p className="good">
+          {t(
+            "Для сравнения выбран исходный отчёт.",
+            "The original report is selected for comparison.",
+          )}
+        </p>
+      )}
       {error && <p className="warn">{error}</p>}
       {other && (
         <>

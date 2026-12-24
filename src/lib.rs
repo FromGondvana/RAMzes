@@ -38,6 +38,9 @@ pub struct Config {
     pub rounds: usize,
     pub continuous: bool,
     pub guided: bool,
+    pub stop_on_error: bool,
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub retest_of: String,
     #[serde(deserialize_with = "nullable")]
     pub algorithms: Vec<String>,
 }
@@ -59,6 +62,8 @@ impl Default for Config {
             rounds: 3,
             continuous: false,
             guided: false,
+            stop_on_error: false,
+            retest_of: String::new(),
             algorithms: vec![],
         }
     }
@@ -110,7 +115,7 @@ impl Config {
         let list = match self.mode.as_str() {
             "quick" => vec![0, 1],
             "standard" => (0..6).collect(),
-            "deep" => (0..9).collect(),
+            "deep" => (0..NAMES.len()).collect(),
             "custom" => {
                 let mut out = vec![];
                 if self.algorithms.is_empty() || !(1..=10000).contains(&self.passes) {
@@ -135,6 +140,7 @@ impl Config {
                     return Err(INVALID.into());
                 }
                 self.continuous = false;
+                self.stop_on_error = false;
                 vec![]
             }
             _ => return Err(INVALID.into()),
@@ -186,6 +192,7 @@ pub struct Report {
 #[derive(Default)]
 pub struct Control {
     stopped: AtomicBool,
+    stop_on_error: AtomicBool,
     failure: Mutex<Option<String>>,
     faults: Mutex<Vec<Fault>>,
     checks: AtomicUsize,
@@ -211,9 +218,15 @@ impl Control {
     }
     fn record(&self, f: Fault) {
         let mut faults = self.faults.lock().unwrap();
+        let first_only = self.stop_on_error.load(Relaxed);
+        if first_only && !faults.is_empty() {
+            return;
+        }
         if faults.len() < 1024 {
             faults.push(f);
-            if faults.len() == 1024 {
+            if first_only {
+                self.stop()
+            } else if faults.len() == 1024 {
                 self.fail("1024 fault safety limit".into())
             }
         }
@@ -248,7 +261,17 @@ pub fn run(config: Config, control: &Control, mut update: impl FnMut(&Report)) -
         status: "running".into(),
         ..Default::default()
     };
+    control.stop_on_error.store(r.config.stop_on_error, Relaxed);
     let result = execute(&mut r, control, start, &mut update);
+    finalize(r, control, start, result)
+}
+
+fn finalize(
+    mut r: Report,
+    control: &Control,
+    start: Instant,
+    result: Result<(), String>,
+) -> Report {
     control.snapshot(&mut r, start);
     r.faults = std::mem::take(&mut *control.faults.lock().unwrap());
     r.status = if let Some(error) = control
@@ -260,6 +283,8 @@ pub fn run(config: Config, control: &Control, mut update: impl FnMut(&Report)) -
     {
         r.message = error;
         "failed"
+    } else if r.config.stop_on_error && r.errors > 0 {
+        "errors"
     } else if control.check().is_err() {
         r.message = "context canceled".into();
         "cancelled"
@@ -391,7 +416,7 @@ mod tests {
     fn presets_and_reserve() {
         assert_eq!(memory().limit(1024), 1920);
         assert_eq!(memory().limit(3000), 0);
-        for (mode, n, passes) in [("quick", 2, 1), ("standard", 6, 1), ("deep", 9, 3)] {
+        for (mode, n, passes) in [("quick", 2, 1), ("standard", 6, 1), ("deep", 10, 3)] {
             let mut cfg = Config {
                 mode: mode.into(),
                 guided: true,
@@ -455,6 +480,37 @@ mod tests {
             assert!(c.wait(start, Duration::from_secs(60)).is_err());
         });
         assert!(start.elapsed() < Duration::from_secs(2));
+    }
+    #[test]
+    fn first_error_across_workers() {
+        let c = Control::default();
+        c.stop_on_error.store(true, Relaxed);
+        let mut r = Report::default();
+        r.config.stop_on_error = true;
+        r.config.retest_of = "1700000000000000000.json".into();
+        let start = Instant::now();
+        thread::scope(|s| {
+            for i in 0..4 {
+                let mut worker = patterns::Worker {
+                    control: &c,
+                    base: i * 128,
+                    pass: 1,
+                    algorithm: 5,
+                    fade: Duration::ZERO,
+                    start,
+                    inject: true,
+                };
+                s.spawn(move || assert!(worker.run(&mut [0; 128]).is_err()));
+            }
+        });
+        let result = finalize(r, &c, start, Ok(()));
+        assert_eq!(result.errors, 1);
+        assert_eq!(result.status, "errors");
+        assert_eq!(result.faults[0].algorithm, "Modulo Pattern");
+        assert!(result.description.en.contains("first mismatch"));
+        let json = serde_json::to_value(&result).unwrap();
+        assert_eq!(json["Config"]["RetestOf"], "1700000000000000000.json");
+        assert_eq!(json["Config"]["StopOnError"], true);
     }
     #[test]
     fn parallel_workers() {

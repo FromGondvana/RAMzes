@@ -1,3 +1,4 @@
+import { Presets, Retest } from "./retest";
 import { Compare } from "./diagnostics";
 import React, { useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
@@ -23,6 +24,8 @@ import { SlidersHorizontal, ChevronDown } from "lucide-react";
 export type Config = {
   Mode: string;
   Guided?: boolean;
+  StopOnError?: boolean;
+  RetestOf?: string;
   MiB: number;
   Passes: number;
   Threads: number;
@@ -130,7 +133,7 @@ function App() {
   });
   const [list, history] = useState<string[]>([]),
     [id, select] = useState(""),
-    [detail, show] = useState<Run>(),
+    [loaded, show] = useState<{ id: string; run: Run }>(),
     [notice, say] = useState("");
   useEffect(() => {
     window.scrollTo(0, 0);
@@ -184,13 +187,14 @@ function App() {
       api
         .Load(id)
         .then((x) => {
-          if (active) show(x);
+          if (active) show({ id, run: x });
         })
         .catch(fail);
     return () => {
       active = false;
     };
   }, [id]);
+  const detail = loaded?.id === id ? loaded.run : undefined;
   const t = (ru: string, en: string) => (lang === "ru" ? ru : en);
   const na = t("Недоступно", "Unavailable");
   if (!s) return <main style={{ color: "white" }}>{notice || "RAMzes …"}</main>;
@@ -290,6 +294,7 @@ function App() {
     say("");
     try {
       await api.Start(next);
+      if (next.RetestOf) go(1);
       set(await api.State());
       window.scrollTo(0, 0);
     } catch (e) {
@@ -525,6 +530,7 @@ function App() {
                     ...cfg,
                     Mode: mode,
                     Guided: true,
+                    StopOnError: false,
                     MiB: 0,
                     Threads: Math.min(4, s.MaxThreads),
                     Passes: mode === "deep" ? 3 : 1,
@@ -550,7 +556,11 @@ function App() {
               <form
                 onSubmit={(e) => {
                   e.preventDefault();
-                  begin({ ...cfg, Mode: bench ? "benchmark" : cfg.Mode });
+                  begin({
+                    ...cfg,
+                    Mode: bench ? "benchmark" : cfg.Mode,
+                    StopOnError: !bench && !!cfg.StopOnError,
+                  });
                 }}
               >
                 <fieldset disabled={running || pending}>
@@ -571,6 +581,14 @@ function App() {
                               </button>
                             ))}
                         </div>
+                        {custom && (
+                          <Presets
+                            cfg={cfg}
+                            names={s.Names}
+                            t={t}
+                            apply={update}
+                          />
+                        )}
                         {custom ? (
                           <div className="cards">
                             {s.Names.map((n) => (
@@ -644,6 +662,16 @@ function App() {
                               }
                             />
                             {t("До остановки", "Continuous")}
+                          </label>
+                          <label>
+                            <input
+                              type="checkbox"
+                              checked={!!cfg.StopOnError}
+                              onChange={(e) =>
+                                update({ StopOnError: e.target.checked })
+                              }
+                            />
+                            {t("До первой ошибки", "Stop on first error")}
                           </label>
                         </>
                       )}
@@ -759,6 +787,18 @@ function App() {
             )}
             {detail && (
               <>
+                <Retest
+                  key={"retest" + id}
+                  x={detail}
+                  id={id}
+                  names={s.Names}
+                  limit={limit}
+                  maxThreads={s.MaxThreads}
+                  reserve={cfg.Reserve}
+                  busy={running || pending}
+                  t={t}
+                  begin={begin}
+                />
                 <Compare
                   key={"compare" + id}
                   x={detail}

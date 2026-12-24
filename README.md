@@ -17,6 +17,13 @@ Check newly installed memory for errors or compare bandwidth and latency before 
 
 ![RAMzes Memory Test showing Quick, Thorough, and Extended tests with estimated memory sizes](docs/screenshots/ramzes-home.en.png)
 
+## New in v0.3.0-alpha.3
+
+1. In **History**, open a report with mismatches. Under **Retest failed checks** select 1, 3, 5 or 10 passes and the original size or automatic sizing up to 512 MiB. The new report selects the original for comparison. Physical pages can differ.
+2. In **Memory Test → Advanced → Custom**, choose checks and settings and save a named preset. Select a saved preset and click **Apply** to review its settings before starting. The current OS reserve stays in effect.
+3. **Stop on first error** ends a manual test or retest after the first mismatch. Leave it off to collect more faults up to the safety limit.
+4. **March C-** tests transitions between zeros and ones in ascending and descending order. It is included in Extended and available in Custom.
+
 ## Quick start
 
 1. After building, open the `dist` folder and run `RAMzes.exe`.
@@ -37,7 +44,7 @@ The desktop app requires [Microsoft Edge WebView2 Runtime](https://developer.mic
 | --- | --- | --- |
 | For a first check | **Quick** · 2 checks | Up to 512 MiB |
 | After installing new RAM | **Thorough** · 6 checks | Up to half of available RAM |
-| If the PC freezes or restarts intermittently | **Extended** · 9 checks per pass, 3 passes | Up to half of available RAM |
+| If the PC freezes or restarts intermittently | **Extended** · 10 checks per pass, 3 passes | Up to half of available RAM |
 
 RAMzes writes known values to memory and checks what it reads back. **Extended** includes [Bit Fade](docs/algorithms.en.md), which checks whether data survives a one-minute wait. Each pass includes two waits, for a total of six minutes across three passes. You can stop the test [during a wait](docs/screenshots/ramzes-run.en.png).
 

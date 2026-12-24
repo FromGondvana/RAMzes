@@ -12,6 +12,7 @@
 .\ramzes-cli.exe -mode standard -mib 256
 .\ramzes-cli.exe -mode deep -mib 128 -fade 30
 .\ramzes-cli.exe -mode custom -algorithms "Address Pattern,Moving Inversions,Bit Fade" -passes 2 -threads 2 -mib 256 -fade 10
+.\ramzes-cli.exe -mode custom -algorithms "Modulo Pattern,March C-" -passes 3 -stop-on-error
 .\ramzes-cli.exe -mode quick -continuous
 .\ramzes-cli.exe -mode benchmark -threads 2 -mib 512 -rounds 5 -block 64 -csv bench.csv
 ```
@@ -28,6 +29,7 @@
 | `-threads` | От 1 до `max(1, min(32, available_parallelism() − 1))`. По умолчанию до четырёх. |
 | `-algorithms` | Обязательный для `custom` список точных имён через запятую без повторов. |
 | `-passes` | Число проходов для `custom`, от 1 до 10000. |
+| `-stop-on-error` | Завершить диагностику после первого расхождения. Сохраняется одна ошибка, статус errors, код 1. Не влияет на измерения. |
 | `-continuous` | Повторять проверки до Ctrl+C. Счётчик этапов относится к текущему проходу. |
 | `-fade` | Секунд на одну паузу Bit Fade, от 1 до 86400. По умолчанию две паузы по 60 секунд за проход. |
 | `-block` | Размер блока для измерений, от 1 до 1024 КиБ. По умолчанию 64. |

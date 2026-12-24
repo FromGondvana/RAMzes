@@ -12,6 +12,7 @@ Open PowerShell in the folder containing `ramzes-cli.exe`. The CLI runs independ
 .\ramzes-cli.exe -mode standard -mib 256
 .\ramzes-cli.exe -mode deep -mib 128 -fade 30
 .\ramzes-cli.exe -mode custom -algorithms "Address Pattern,Moving Inversions,Bit Fade" -passes 2 -threads 2 -mib 256 -fade 10
+.\ramzes-cli.exe -mode custom -algorithms "Modulo Pattern,March C-" -passes 3 -stop-on-error
 .\ramzes-cli.exe -mode quick -continuous
 .\ramzes-cli.exe -mode benchmark -threads 2 -mib 512 -rounds 5 -block 64 -csv bench.csv
 ```
@@ -28,6 +29,7 @@ The `info` command reports memory usage and installed modules. Module details de
 | `-threads` | From 1 to `max(1, min(32, available_parallelism() − 1))`. The default is the smaller of 4 and this limit. |
 | `-algorithms` | Required for `custom`. Use exact algorithm names separated by commas, without duplicates. |
 | `-passes` | Run the custom set 1 to 10,000 times. |
+| `-stop-on-error` | End diagnostics after the first mismatch. The report retains one fault with status errors and exit code 1. Ignored for benchmarks. |
 | `-continuous` | Repeat tests until Ctrl+C. The step count refers to the current pass. |
 | `-fade` | Wait 1 to 86,400 seconds per Bit Fade pattern. The default is two 60-second waits per pass. |
 | `-block` | Benchmark block size from 1 to 1,024 KiB. Default 64 KiB. |

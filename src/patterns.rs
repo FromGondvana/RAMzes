@@ -2,7 +2,7 @@ use crate::{Control, Fault};
 use chrono::Utc;
 use std::time::{Duration, Instant};
 
-pub const NAMES: [&str; 9] = [
+pub const NAMES: [&str; 10] = [
     "Address Pattern",
     "Checkerboard Pattern",
     "Random Data Pattern",
@@ -12,8 +12,9 @@ pub const NAMES: [&str; 9] = [
     "Walking Ones",
     "Walking Zeros",
     "Bit Fade",
+    "March C-",
 ];
-pub const CHECKS: [usize; 9] = [1, 2, 1, 1, 1, 20, 64, 64, 2];
+pub const CHECKS: [usize; NAMES.len()] = [1, 2, 1, 1, 1, 20, 64, 64, 2, 5];
 
 fn mix(x: u64) -> u64 {
     let x = x.wrapping_add(0x9e3779b97f4a7c15);
@@ -50,7 +51,7 @@ impl Worker<'_> {
             _data[10] ^= 1 << 42;
         }
     }
-    fn check(&self, i: usize, expected: u64, word: &u64) {
+    fn check(&self, i: usize, expected: u64, word: &u64) -> Result<(), ()> {
         let actual = read(word);
         if expected != actual {
             // Keep the first observation. These are extra loads, not independent tests.
@@ -65,7 +66,9 @@ impl Worker<'_> {
                 changes: Some(crate::diagnostics::Changes::new(expected, actual)),
                 rereads: Some(samples.map(|v| format!("0x{v:016X}"))),
             });
+            self.control.check()?;
         }
+        Ok(())
     }
     fn fill(&self, data: &mut [u64], pattern: impl Fn(usize) -> u64) -> Result<(), ()> {
         for (i, w) in data.iter_mut().enumerate() {
@@ -82,7 +85,7 @@ impl Worker<'_> {
             if i % 8192 == 0 {
                 self.control.check()?
             }
-            self.check(i, pattern(i), w);
+            self.check(i, pattern(i), w)?;
         }
         self.control.verified();
         self.control.check()
@@ -90,6 +93,27 @@ impl Worker<'_> {
     fn round(&mut self, data: &mut [u64], pattern: impl Fn(usize) -> u64) -> Result<(), ()> {
         self.fill(data, &pattern)?;
         self.verify(data, pattern)
+    }
+    // Word-oriented March C- within this worker's logical address range.
+    // 10 operations per word: w0, ↑(r0,w1), ↑(r1,w0), ↓(r0,w1), ↓(r1,w0), r0.
+    fn march(&mut self, data: &mut [u64]) -> Result<(), ()> {
+        self.fill(data, |_| 0)?;
+        for reverse in [false, true] {
+            for expected in [0, u64::MAX] {
+                self.before_read(data);
+                for step in 0..data.len() {
+                    if step % 8192 == 0 {
+                        self.control.check()?
+                    }
+                    let i = if reverse { data.len() - 1 - step } else { step };
+                    self.check(i, expected, &data[i])?;
+                    write(&mut data[i], !expected);
+                }
+                self.control.check()?;
+                self.control.verified();
+            }
+        }
+        self.verify(data, |_| 0)
     }
     pub fn run(&mut self, data: &mut [u64]) -> Result<(), ()> {
         let base = self.base;
@@ -115,14 +139,14 @@ impl Worker<'_> {
                     if i % 8192 == 0 {
                         self.control.check()?
                     }
-                    self.check(i, 0, w);
+                    self.check(i, 0, w)?;
                     write(w, !0);
                 }
                 for (i, w) in data.iter_mut().enumerate().rev() {
                     if i % 8192 == 0 {
                         self.control.check()?
                     }
-                    self.check(i, !0, w);
+                    self.check(i, !0, w)?;
                     write(w, 0);
                 }
                 self.verify(data, |_| 0)?;
@@ -173,6 +197,7 @@ impl Worker<'_> {
                     self.verify(data, |_| v)?;
                 }
             }
+            9 => self.march(data)?,
             _ => unreachable!(),
         }
         Ok(())
@@ -181,6 +206,26 @@ impl Worker<'_> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn march_stops_after_first_mismatch() {
+        let c = Control::default();
+        c.stop_on_error
+            .store(true, std::sync::atomic::Ordering::Relaxed);
+        let mut worker = Worker {
+            control: &c,
+            algorithm: 9,
+            base: 0,
+            pass: 1,
+            fade: Duration::ZERO,
+            start: Instant::now(),
+            inject: true,
+        };
+        let mut data = vec![42; 16385];
+        assert!(worker.run(&mut data).is_err());
+        assert_eq!(c.faults.lock().unwrap().len(), 1);
+        assert_eq!(data[11], 0);
+        assert_eq!(c.checks.load(std::sync::atomic::Ordering::Relaxed), 0);
+    }
     #[test]
     fn patterns() {
         for (algorithm, checks) in CHECKS.into_iter().enumerate() {

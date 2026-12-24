@@ -73,6 +73,13 @@ function check(t: T, name: string) {
         "Clear each of 64 bits in turn and check that the others stay at one.",
       ),
     ],
+    "March C-": [
+      t("Проверка переходов", "Transition test"),
+      t(
+        "Читаем и меняем каждое слово в прямом и обратном порядке. В конце проверяем, что везде остались нули.",
+        "Read and invert each word in ascending and descending order. Finish by checking for zeros throughout.",
+      ),
+    ],
     "Bit Fade": [
       t("Хранение данных", "Data retention"),
       t(
@@ -136,8 +143,8 @@ export function About({
     [
       t("Длительная", "Extended"),
       t(
-        "6 предыдущих и ещё 3 · 3 прохода · 6 минут пауз",
-        "Previous 6 plus 3 more · 3 passes · 6 minutes of waits",
+        "6 предыдущих и ещё 4 · 3 прохода · 6 минут пауз",
+        "Previous 6 plus 4 more · 3 passes · 6 minutes of waits",
       ),
       s.Names.slice(6),
     ],

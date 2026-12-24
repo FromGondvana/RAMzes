@@ -122,6 +122,14 @@ function Details({ x, t }: { x: Run; t: T }) {
             </>
           )}
         </p>
+        {c.StopOnError && (
+          <p>
+            {t(
+              "Включена остановка при первой ошибке.",
+              "Stop on first error enabled.",
+            )}
+          </p>
+        )}
         {x.Message && <p>{x.Message}</p>}
         {first && (
           <>

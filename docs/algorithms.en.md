@@ -8,7 +8,7 @@ Each worker owns a separate range of u64 words. Tests use read_volatile and writ
 
 - **Quick** (`quick`) runs the first two checks once.
 - **Thorough** (`standard`) runs the first six checks once.
-- **Extended** (`deep`) runs all nine checks three times.
+- **Extended** (`deep`) runs all ten checks three times.
 
 Continuous mode repeats the selected checks until you stop the run or a safety limit intervenes. For a different combination, use [custom mode](cli.en.md#examples).
 
@@ -23,6 +23,7 @@ Continuous mode repeats the selected checks until you stop the run or a safety l
 | Walking Ones | Perform 64 write-and-check cycles, setting a different single bit in each cycle. |
 | Walking Zeros | Perform 64 cycles with one bit cleared and all others set. |
 | Bit Fade | Fill with zeros, wait, and verify. Repeat with ones. Each worker waits independently for 1 to 86,400 seconds per pattern. |
+| March C- | Write zeros, then sweep twice forward and twice backward. In each direction first read zero and write all ones, then read all ones and write zero. Verify zeros at the end. Ten operations per word. |
 
 Adjacent words in the buffer may occupy distant physical cells. Normal DRAM refresh and Windows paging continue during Bit Fade. See [diagnostic limits](limitations.en.md).
 

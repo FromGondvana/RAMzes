@@ -29,6 +29,10 @@ pub fn explain(r: &Report) -> Summary {
             s.ru.insert_str(0, "Проверка прервалась, но уже выявила ошибки. ");
             s.en.insert_str(0, "The test stopped after detecting errors. ");
         }
+        if r.status == "errors" && r.config.stop_on_error {
+            s.ru.insert_str(0, "Проверка остановлена при первой ошибке. ");
+            s.en.insert_str(0, "Testing stopped at the first mismatch. ");
+        }
         if r.status == "partial" {
             s.ru.insert_str(
                 0,
@@ -321,6 +325,24 @@ pub fn text(r: &Report, ru: bool) -> String {
         r.pass
     );
     if r.config.mode != "benchmark" {
+        if r.config.stop_on_error {
+            let _ = writeln!(
+                s,
+                "{}",
+                t(
+                    "Включена остановка при первой ошибке.",
+                    "Stop on first error enabled."
+                )
+            );
+        }
+        if valid(&r.config.retest_of) {
+            let _ = writeln!(
+                s,
+                "{} — {}",
+                t("Исходный отчёт", "Original report"),
+                r.config.retest_of
+            );
+        }
         let _ = writeln!(
             s,
             "{} — {}\n{} — {}",

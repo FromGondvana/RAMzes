@@ -47,8 +47,8 @@ export function Guide({
       title: t("Длительная", "Extended"),
       icon: Layers3,
       text: t(
-        "Если сбои повторяются. Три прохода всех проверок, включая 6 минут пауз.",
-        "For recurring issues. Three full passes with six minutes of waits in total.",
+        "Если сбои повторяются. 10 проверок по три раза, включая 6 минут пауз.",
+        "For recurring issues. Ten checks, three passes and six minutes of waits.",
       ),
     },
   ];
