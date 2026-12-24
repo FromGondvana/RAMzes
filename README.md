@@ -99,6 +99,12 @@ $report.Description.EN
 
 [CLI options, examples, and exit codes](docs/cli.en.md)
 
+## Analyzing errors in v0.3.0-alpha.2
+
+In **History**, select a report and choose a reference run under **Compare with**. Use the same settings and load for both runs. The report shows [changed bits and a map of offsets](docs/algorithms.en.md#understanding-a-mismatch). Additional reads of the same word do not add to the mismatch count.
+
+On new mismatches RAMzes saves a partial report at the next progress update. A partial report only covers the observations already saved. An abrupt freeze may prevent the last update from reaching disk.
+
 ## Build from source
 
 Install current stable Rust, Node.js 22.12+ and npm. On Windows use Developer PowerShell x64 with Visual Studio C++ Build Tools and Windows SDK. On Linux install MinGW-w64 with windres and run `rustup target add x86_64-pc-windows-gnu`.

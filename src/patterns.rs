@@ -50,8 +50,11 @@ impl Worker<'_> {
             _data[10] ^= 1 << 42;
         }
     }
-    fn check(&self, i: usize, expected: u64, actual: u64) {
+    fn check(&self, i: usize, expected: u64, word: &u64) {
+        let actual = read(word);
         if expected != actual {
+            // Keep the first observation. These are extra loads, not independent tests.
+            let samples: [u64; 3] = std::array::from_fn(|_| read(word));
             self.control.record(Fault {
                 algorithm: NAMES[self.algorithm].to_owned(),
                 pass: self.pass,
@@ -59,6 +62,8 @@ impl Worker<'_> {
                 expected: format!("0x{expected:016X}"),
                 actual: format!("0x{actual:016X}"),
                 at: Utc::now(),
+                changes: Some(crate::diagnostics::Changes::new(expected, actual)),
+                rereads: Some(samples.map(|v| format!("0x{v:016X}"))),
             });
         }
     }
@@ -77,7 +82,7 @@ impl Worker<'_> {
             if i % 8192 == 0 {
                 self.control.check()?
             }
-            self.check(i, pattern(i), read(w));
+            self.check(i, pattern(i), w);
         }
         self.control.verified();
         self.control.check()
@@ -110,14 +115,14 @@ impl Worker<'_> {
                     if i % 8192 == 0 {
                         self.control.check()?
                     }
-                    self.check(i, 0, read(w));
+                    self.check(i, 0, w);
                     write(w, !0);
                 }
                 for (i, w) in data.iter_mut().enumerate().rev() {
                     if i % 8192 == 0 {
                         self.control.check()?
                     }
-                    self.check(i, !0, read(w));
+                    self.check(i, !0, w);
                     write(w, 0);
                 }
                 self.verify(data, |_| 0)?;
@@ -197,6 +202,8 @@ mod tests {
                 assert_eq!(faults.len(), usize::from(inject), "{}", NAMES[algorithm]);
                 for f in faults.iter() {
                     assert_eq!(f.offset, 113 * 8);
+                    assert!(f.rereads.as_ref().unwrap().iter().all(|v| v == &f.actual));
+                    assert_eq!(f.changes.as_ref().unwrap().xor, "0x0000040000000000");
                     let parse = |s: &str| u64::from_str_radix(&s[2..], 16).unwrap();
                     assert_eq!(parse(&f.actual) ^ parse(&f.expected), 1 << 42);
                 }

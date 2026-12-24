@@ -1,5 +1,5 @@
 use include_dir::{Dir, include_dir};
-use ramzes::{CREDIT, Config, Control, NAMES, Report, TITLE, platform, reports, run, threads};
+use ramzes::{CREDIT, Config, Control, NAMES, Report, TITLE, platform, reports, threads};
 use serde::Deserialize;
 use serde_json::{Value, json};
 use std::{
@@ -58,7 +58,9 @@ impl App {
             ..Default::default()
         };
         let task = thread::spawn(move || {
-            let mut r = run(cfg, &control, |r| *report.lock().unwrap() = r.clone());
+            let mut r = reports::run_with_checkpoints(cfg, &control, |r| {
+                *report.lock().unwrap() = r.clone()
+            });
             if let Err(e) = reports::save(&r) {
                 r.message.push_str(&format!(" • History: {e}"))
             }

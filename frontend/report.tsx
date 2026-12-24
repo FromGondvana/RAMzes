@@ -1,3 +1,4 @@
+import { Bits, FaultMap } from "./diagnostics";
 import {
   Activity,
   ArrowRight,
@@ -96,6 +97,12 @@ function Details({ x, t }: { x: Run; t: T }) {
           {t("проход", "pass")} {first.Pass}
         </p>
       )}
+      {first && (
+        <>
+          <Bits f={first} t={t} />
+          <FaultMap x={x} t={t} />
+        </>
+      )}
       <details>
         <summary>{t("Технические сведения", "Technical details")}</summary>
         <p>
@@ -132,6 +139,13 @@ function Details({ x, t }: { x: Run; t: T }) {
                   <code>
                     {f.Expected} → {f.Actual}
                   </code>
+                  <Bits f={f} t={t} />
+                  {f.Rereads && (
+                    <code>
+                      {t("Повторные чтения", "Immediate rereads")} ·{" "}
+                      {f.Rereads.join(" · ")}
+                    </code>
+                  )}
                 </li>
               ))}
             </ol>
@@ -235,6 +249,15 @@ function outcome(x: Run, t: T) {
       title: bench
         ? t("Измеряем скорость и задержку", "Measuring bandwidth and latency")
         : t("Идёт проверка", "Testing memory"),
+    };
+  if (x.Status === "partial")
+    return {
+      icon: TriangleAlert,
+      tone: "warn",
+      title: t(
+        "Промежуточный отчёт с ошибками",
+        "Partial report with mismatches",
+      ),
     };
   if (x.Errors > 0 || x.Status === "errors")
     return {

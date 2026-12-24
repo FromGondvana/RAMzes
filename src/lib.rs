@@ -1,4 +1,5 @@
 mod benchmark;
+pub mod diagnostics;
 mod patterns;
 pub mod platform;
 pub mod reports;
@@ -151,6 +152,10 @@ pub struct Fault {
     pub offset: usize,
     pub expected: String,
     pub actual: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub changes: Option<diagnostics::Changes>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub rereads: Option<[String; 3]>,
     pub at: DateTime<Utc>,
 }
 #[derive(Clone, Default, Serialize, Deserialize)]
@@ -430,6 +435,8 @@ mod tests {
                 algorithm: NAMES[0].into(),
                 expected: "0x0000000000000000".into(),
                 actual: "0xFFFFFFFFFFFFFFFF".into(),
+                changes: None,
+                rereads: None,
                 at: Utc::now(),
             });
         }

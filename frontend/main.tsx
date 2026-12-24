@@ -1,3 +1,4 @@
+import { Compare } from "./diagnostics";
 import React, { useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import {
@@ -63,6 +64,8 @@ export type Run = {
     Offset: number;
     Expected: string;
     Actual: string;
+    Changes?: { XOR: string; ZeroToOne: number[]; OneToZero: number[] };
+    Rereads?: string[];
   }[];
 };
 export type State = {
@@ -103,6 +106,7 @@ const clock = (s: number) =>
   [Math.floor(s / 3600), Math.floor(s / 60) % 60, Math.floor(s % 60)]
     .map((n) => String(n).padStart(2, "0"))
     .join(":");
+const loadRun = (id: string) => api.Load(id);
 function App() {
   const [page, go] = useState(1),
     [pending, wait] = useState(false),
@@ -726,6 +730,9 @@ function App() {
                       {new Date(Number(v.split(".")[0]) / 1e6).toLocaleString(
                         lang,
                       )}
+                      {v.endsWith(".partial.json")
+                        ? t(" · неполный", " · partial")
+                        : ""}
                     </option>
                   ))}
                 </select>
@@ -750,7 +757,19 @@ function App() {
             ) : (
               <p>{t("История пуста", "No runs yet")}</p>
             )}
-            {detail && <Report key={id} x={detail} t={t} clock={clock} />}
+            {detail && (
+              <>
+                <Compare
+                  key={"compare" + id}
+                  x={detail}
+                  id={id}
+                  ids={list}
+                  t={t}
+                  load={loadRun}
+                />
+                <Report key={id} x={detail} t={t} clock={clock} />
+              </>
+            )}
           </>
         )}
         {page === 5 && <About s={s} t={t} history={() => go(3)} />}

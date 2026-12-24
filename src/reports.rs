@@ -29,6 +29,34 @@ pub fn explain(r: &Report) -> Summary {
             s.ru.insert_str(0, "Проверка прервалась, но уже выявила ошибки. ");
             s.en.insert_str(0, "The test stopped after detecting errors. ");
         }
+        if r.status == "partial" {
+            s.ru.insert_str(
+                0,
+                "Промежуточный отчёт. Проверка могла продолжаться после записи. ",
+            );
+            s.en.insert_str(
+                0,
+                "Partial report. The test may have continued after this snapshot. ",
+            );
+        }
+        if let Some(first) = r.faults.first() {
+            let count = r
+                .faults
+                .iter()
+                .map(|f| f.offset)
+                .collect::<std::collections::BTreeSet<_>>()
+                .len();
+            let _ = write!(
+                s.ru,
+                " Разных смещений в отчёте — {count}. Первая ошибка в {}. Повторите эту проверку на штатных настройках памяти.",
+                first.algorithm
+            );
+            let _ = write!(
+                s.en,
+                " Distinct offsets in this report — {count}. First mismatch in {}. Repeat that test with default memory settings.",
+                first.algorithm
+            );
+        }
         return s;
     }
     match r.status.as_str() {
@@ -98,19 +126,66 @@ fn dir() -> io::Result<PathBuf> {
     fs::create_dir_all(&d)?;
     Ok(d)
 }
-pub fn save(r: &Report) -> io::Result<()> {
-    let d = dir()?;
+fn filename(r: &Report, partial: bool) -> io::Result<String> {
     let id = r
         .started
         .timestamp_nanos_opt()
         .ok_or_else(|| io::Error::other("invalid timestamp"))?;
-    let mut tmp = tempfile::NamedTempFile::new_in(&d)?;
+    let suffix = if partial { "partial.json" } else { "json" };
+    Ok(format!("{id:019}.{suffix}"))
+}
+
+// Only write a checkpoint when new faults appeared since the last update.
+// Never write in worker loops or during benchmark timings.
+fn store(d: &std::path::Path, r: &Report, partial: bool) -> io::Result<()> {
+    let mut tmp = tempfile::NamedTempFile::new_in(d)?;
     tmp.write_all(&serde_json::to_vec(r)?)?;
-    tmp.persist_noclobber(d.join(format!("{id:019}.json")))?;
+    tmp.as_file().sync_all()?;
+    let path = d.join(filename(r, partial)?);
+    if partial {
+        tmp.persist(path)?;
+    } else {
+        tmp.persist_noclobber(path)?;
+        if r.errors > 0 {
+            match fs::remove_file(d.join(filename(r, true)?)) {
+                Err(e) if e.kind() != io::ErrorKind::NotFound => eprintln!("Checkpoint: {e}"),
+                _ => (),
+            }
+        }
+    }
     Ok(())
 }
+pub fn save(r: &Report) -> io::Result<()> {
+    store(&dir()?, r, false)
+}
+fn checkpoint(d: &std::path::Path, control: &crate::Control, r: &Report) -> io::Result<usize> {
+    let mut partial = r.clone();
+    partial.faults = control.faults.lock().unwrap().clone();
+    partial.errors = partial.faults.len();
+    partial.status = "partial".into();
+    partial.description = explain(&partial);
+    store(d, &partial, true)?;
+    Ok(partial.errors)
+}
+pub fn run_with_checkpoints(
+    config: crate::Config,
+    control: &crate::Control,
+    mut update: impl FnMut(&Report),
+) -> Report {
+    let mut saved = 0;
+    crate::run(config, control, |r| {
+        if r.errors > saved {
+            match dir().and_then(|d| checkpoint(&d, control, r)) {
+                Ok(n) => saved = n,
+                Err(e) => eprintln!("Checkpoint: {e}"),
+            }
+        }
+        update(r)
+    })
+}
 fn valid(id: &str) -> bool {
-    id.strip_suffix(".json")
+    id.strip_suffix(".partial.json")
+        .or_else(|| id.strip_suffix(".json"))
         .is_some_and(|s| s.len() == 19 && s.bytes().all(|b| b.is_ascii_digit()))
 }
 pub fn list() -> io::Result<Vec<String>> {
@@ -134,13 +209,16 @@ pub fn load(id: &str) -> io::Result<Report> {
         return Err(io::Error::other("invalid report"));
     }
     let mut r: Report = serde_json::from_slice(&fs::read(path)?)?;
+    for f in &mut r.faults {
+        f.analyze()
+    }
     r.description = explain(&r);
     Ok(r)
 }
 pub fn csv(r: &Report) -> io::Result<Vec<u8>> {
     let mut w = csv::Writer::from_writer(vec![]);
-    w.write_record("start mode status seconds MiB errors operation threads GB/s ns cacheRisk pass offsetBytes expected actual detected application descriptionRU descriptionEN".split_whitespace())?;
-    let mut row = |op: &str, n: usize, extra: Vec<String>| {
+    w.write_record("start mode status seconds MiB errors operation threads GB/s ns cacheRisk pass offsetBytes expected actual detected application descriptionRU descriptionEN xor zeroToOne oneToZero reread1 reread2 reread3".split_whitespace())?;
+    let mut row = |op: &str, n: usize, extra: Vec<String>, fault: Option<&crate::Fault>| {
         let mut v = vec![
             r.started.to_rfc3339(),
             r.config.mode.clone(),
@@ -158,6 +236,20 @@ pub fn csv(r: &Report) -> io::Result<Vec<u8>> {
             r.description.ru.clone(),
             r.description.en.clone(),
         ]);
+        if let Some(f) = fault {
+            if let Some(c) = &f.changes {
+                v.extend([
+                    c.xor.clone(),
+                    format!("{:?}", c.zero_to_one),
+                    format!("{:?}", c.one_to_zero),
+                ]);
+            }
+            v.resize(22, String::new());
+            if let Some(reads) = &f.rereads {
+                v.extend(reads.iter().cloned())
+            }
+        }
+        v.resize(25, String::new());
         for s in &mut v {
             if s.starts_with(['=', '+', '-', '@', '\t', '\r', '\n']) {
                 s.insert(0, '\'')
@@ -165,7 +257,7 @@ pub fn csv(r: &Report) -> io::Result<Vec<u8>> {
         }
         w.write_record(v)
     };
-    row("", r.config.threads, vec![])?;
+    row("", r.config.threads, vec![], None)?;
     for v in &r.results {
         row(
             &v.operation,
@@ -175,6 +267,7 @@ pub fn csv(r: &Report) -> io::Result<Vec<u8>> {
                 v.ns.to_string(),
                 v.cache_risk.to_string(),
             ],
+            None,
         )?
     }
     for f in &r.faults {
@@ -191,6 +284,7 @@ pub fn csv(r: &Report) -> io::Result<Vec<u8>> {
                 f.actual.clone(),
                 f.at.to_rfc3339(),
             ],
+            Some(f),
         )?
     }
     w.into_inner().map_err(|e| e.into_error())
@@ -271,6 +365,17 @@ pub fn text(r: &Report, ru: bool) -> String {
             f.expected,
             f.actual
         );
+        if let Some(c) = &f.changes {
+            let _ = writeln!(s, "{}", c.describe());
+        }
+        if let Some(values) = &f.rereads {
+            let _ = writeln!(
+                s,
+                "{} — {}",
+                t("Повторные чтения", "Immediate rereads"),
+                values.join(", ")
+            );
+        }
     }
     if !r.message.is_empty() {
         let _ = writeln!(
@@ -287,6 +392,35 @@ pub fn text(r: &Report, ru: bool) -> String {
 mod tests {
     use super::*;
     #[test]
+    fn checkpoint_replaced_by_final_report() {
+        let d = tempfile::tempdir().unwrap();
+        let c = crate::Control::default();
+        let mut r = Report {
+            started: chrono::Utc::now(),
+            status: "running".into(),
+            errors: 1,
+            ..Default::default()
+        };
+        let mut f:crate::Fault=serde_json::from_str(r#"{"Algorithm":"Modulo Pattern","Pass":1,"Offset":8,"Expected":"0x0000000000000000","Actual":"0x8000000000000000","At":"2026-01-01T00:00:00Z"}"#).unwrap();
+        f.analyze();
+        c.record(f.clone());
+        assert_eq!(checkpoint(d.path(), &c, &r).unwrap(), 1);
+        c.record(f.clone());
+        assert_eq!(checkpoint(d.path(), &c, &r).unwrap(), 2);
+        let id = filename(&r, true).unwrap();
+        assert!(valid(&id));
+        let path = d.path().join(id);
+        let snap: Report = serde_json::from_slice(&fs::read(&path).unwrap()).unwrap();
+        assert_eq!(snap.status, "partial");
+        assert_eq!(snap.faults.len(), 2);
+        r.status = "errors".into();
+        r.faults = vec![f.clone(), f];
+        r.errors = 2;
+        store(d.path(), &r, false).unwrap();
+        assert!(!path.exists());
+        assert!(d.path().join(filename(&r, false).unwrap()).exists());
+    }
+    #[test]
     fn legacy_nullable_arrays() {
         let r: Report = serde_json::from_str(
             r#"{"Config":{"Algorithms":null,"MiB":16,"BlockKiB":64},"Faults":null,"Results":null}"#,
@@ -300,11 +434,15 @@ mod tests {
     #[test]
     fn interrupted_fault() {
         let mut r:Report=serde_json::from_str(r#"{"Status":"cancelled","Errors":1,"Faults":[{"Algorithm":"=test","Pass":1,"Offset":904,"Expected":"0xFFFFFFFFFFFFFFFF","Actual":"0xFFFFFFFEFFFFFFFF","At":"2026-01-01T00:00:00Z"}]}"#).unwrap();
+        for f in &mut r.faults {
+            f.analyze()
+        }
         r.description = explain(&r);
         assert!(r.description.en.contains("after detecting errors"));
         assert!(text(&r, true).contains("0xFFFFFFFFFFFFFFFF"));
         let data = String::from_utf8(csv(&r).unwrap()).unwrap();
         assert!(data.contains("'=test"));
+        assert!(data.contains("0x0000000100000000"));
         assert!(data.contains("904,0xFFFFFFFFFFFFFFFF,0xFFFFFFFEFFFFFFFF"));
     }
 }

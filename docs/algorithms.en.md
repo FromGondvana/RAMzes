@@ -35,3 +35,11 @@ The minimum buffer is 16 MiB. Each thread needs room for at least two blocks of 
 **Latency** uses a shuffled cycle of nodes spaced 64 bytes apart for each worker. The value just read determines the next index. RAMzes excludes setup time and divides elapsed nanoseconds by the number of dependent loads in one chain. With multiple threads, the result includes contention and time spent waiting for the slowest worker. Index arithmetic, scheduling, address translation, and cancellation checks also affect the result.
 
 **Cache effects.** RAMzes sets `CacheRisk` when the combined size of data and unified caches is unknown or the buffer is smaller than four times that size. Multiple processor groups make the cache size unknown. Larger buffers can still be affected by caching, prefetching, core migration, and NUMA. Compare several buffer sizes under similar loads. The numbers describe performance under those conditions and can differ from rated DRAM bandwidth and timings.
+
+## Understanding a mismatch
+
+On a mismatch the worker preserves the first observation and immediately reads that word three more times before any further writes. These reads can hit the CPU cache. They do not increment the error count or invalidate the original observation.
+
+Changes.XOR marks the bits that differ between Expected and Actual. ZeroToOne and OneToZero list positions from bit 0 (least significant) to bit 63. Opening an older report reconstructs this information from the original values. Rereads is present only for recorded samples.
+
+The map divides the buffer into 32 equal ranges and shows mismatch counts. Offsets from two different runs may refer to different physical locations.

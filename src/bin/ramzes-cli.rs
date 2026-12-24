@@ -1,4 +1,4 @@
-use ramzes::{Config, Control, NAMES, TITLE, platform, reports, run};
+use ramzes::{Config, Control, NAMES, TITLE, platform, reports};
 use std::{io::Write, process::ExitCode, sync::Arc};
 
 fn main() -> ExitCode {
@@ -70,7 +70,7 @@ fn cli() -> Result<u8, Box<dyn std::error::Error>> {
     let signal = control.clone();
     ctrlc::set_handler(move || signal.stop())?;
     let mut last = (0, String::new());
-    let r = run(cfg, &control, |r| {
+    let r = reports::run_with_checkpoints(cfg, &control, |r| {
         if last.0 != r.pass || last.1 != r.current {
             eprintln!("{} {}", r.pass, r.current);
             last = (r.pass, r.current.clone());

@@ -583,3 +583,59 @@ strong {
 .export button:hover {
   border-color: var(--accent);
 }
+.bitDetails {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 8px 18px;
+  padding: 12px 14px;
+  font-size: 14px;
+  background: var(--bg);
+  border-radius: 8px;
+  overflow-wrap: anywhere;
+}
+.bitDetails code,
+.faults .bitDetails code {
+  color: var(--bad);
+  margin: 0;
+}
+.faults code {
+  overflow-wrap: anywhere;
+}
+.faultMap {
+  margin: 18px 0;
+}
+.bins {
+  display: grid;
+  grid-template-columns: repeat(32, 1fr);
+  gap: 3px;
+}
+.bins span {
+  height: 24px;
+  border-radius: 4px;
+  background: var(--line);
+  color: var(--bg);
+  text-align: center;
+  line-height: 24px;
+}
+.compare table {
+  border-collapse: collapse;
+  width: 100%;
+  margin-top: 16px;
+  font-size: 14px;
+}
+.compare th,
+.compare td {
+  padding: 9px 5px;
+  text-align: right;
+  border-bottom: 1px solid var(--line);
+  font-variant-numeric: tabular-nums;
+}
+.compare th:first-child {
+  text-align: left;
+  font-weight: 400;
+  color: var(--muted);
+}
+.compare label {
+  justify-content: space-between;
+}
