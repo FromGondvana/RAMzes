@@ -1,4 +1,9 @@
-<h1><img src="frontend/public/branding/RAMzes.svg" width="72" height="72" align="center" alt=""> RAMzes</h1>
+<h1>
+  <picture>
+    <source type="image/svg+xml" srcset="frontend/public/branding/RAMzes-banner.svg">
+    <img src="docs/RAMzes-banner.png" width="100%" alt="RAMzes">
+  </picture>
+</h1>
 
 **Диагностика оперативной памяти и измерение её производительности в Windows 10 и 11 x64.** RAMzes записывает данные в доступную память, читает их обратно и сообщает о расхождениях. Отдельно можно измерить скорость чтения, записи и копирования, а также задержку доступа.
 

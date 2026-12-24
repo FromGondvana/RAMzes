@@ -440,28 +440,35 @@ strong {
   color: var(--accent);
 }
 
-.about,
 .reference h3 {
   display: flex;
   align-items: center;
   gap: 18px;
 }
 .about {
-  background: linear-gradient(115deg, var(--tint), var(--panel) 70%);
+  padding: 0;
+  overflow: hidden;
 }
 .about h2 {
-  margin: 0 0 4px;
-  font-size: 26px;
-  gap: 16px;
+  margin: 0;
 }
-.about h2 small {
-  font-weight: 400;
-  letter-spacing: 0;
+.about h2 img {
+  width: 100%;
+  height: auto;
 }
+.about-info {
+  padding: 16px 24px 18px;
+}
+.about-meta {
+  justify-content: space-between;
+}
+.about-meta,
 .feedback {
   display: flex;
   flex-wrap: wrap;
   gap: 6px 16px;
+}
+.feedback {
   margin-top: 12px;
   font-size: 14px;
 }

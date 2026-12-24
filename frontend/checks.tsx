@@ -145,15 +145,19 @@ export function About({
   return (
     <>
       <section className="about">
-        <img src="/branding/RAMzes.svg" width="96" height="96" alt="" />
-        <div>
-          <h2>
-            <span>
-              <span className="good">RAM</span>zes
-            </span>
+        <h2>
+          <img
+            src="/branding/RAMzes-banner.svg"
+            width="1800"
+            height="540"
+            alt="RAMzes"
+          />
+        </h2>
+        <div className="about-info">
+          <div className="about-meta">
+            <small>{s.Credit}</small>
             <small>{s.Version} · Windows 10 / 11 x64</small>
-          </h2>
-          <small>{s.Credit}</small>
+          </div>
           <div className="feedback">
             <span>{t("Обратная связь", "Feedback")}</span>
             <a href="https://t.me/Olgardd" onClick={openContact}>
