@@ -25,7 +25,7 @@ The `info` command reports memory usage and installed modules. Module details de
 | `-mode` | Choose `quick` (default), `standard`, `deep`, `custom`, `benchmark`, or `info`. See [test presets](algorithms.en.md). |
 | `-mib` | Buffer size in MiB. Zero selects up to 512 MiB, even in `standard` and `deep`. RAMzes rejects requests above the safe limit. |
 | `-reserve` | Leave 1,024 to 1,048,576 MiB available for the system. Default 1,024 MiB. |
-| `-threads` | From 1 to `max(1, min(32, GOMAXPROCS − 1))`. The default is the smaller of 4 and this limit. |
+| `-threads` | From 1 to `max(1, min(32, available_parallelism() − 1))`. The default is the smaller of 4 and this limit. |
 | `-algorithms` | Required for `custom`. Use exact algorithm names separated by commas, without duplicates. |
 | `-passes` | Run the custom set 1 to 10,000 times. |
 | `-continuous` | Repeat tests until Ctrl+C. The step count refers to the current pass. |

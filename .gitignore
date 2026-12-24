@@ -4,4 +4,4 @@
 *.test
 
 *.syso
-/rust/target/
+/target/

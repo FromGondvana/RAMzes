@@ -7,12 +7,10 @@ try {
     npm.cmd run build
     if ($LASTEXITCODE) { throw 'frontend failed' }
 } finally { Pop-Location }
-go run ./cmd/resources
-if ($LASTEXITCODE) { throw "icon generation failed" }
-$env:GOOS = 'windows'
-$env:GOARCH = 'amd64'
-$env:CGO_ENABLED = '0'
-go build -buildvcs=false -trimpath -ldflags="-s -w" -o dist/ramzes-cli.exe ./cmd/kos
-if ($LASTEXITCODE) { throw 'CLI failed' }
-go build -buildvcs=false -trimpath -tags desktop,production,wv2runtime.error -ldflags="-s -w -H windowsgui" -o dist/RAMzes.exe .
-if ($LASTEXITCODE) { throw 'desktop failed' }
+$target = 'x86_64-pc-windows-msvc'
+cargo build --locked --release --target $target --bins
+if ($LASTEXITCODE) { throw 'Rust build failed' }
+$dir = if ($env:CARGO_TARGET_DIR) { $env:CARGO_TARGET_DIR } else { 'target' }
+$out = Join-Path $dir "$target/release"
+New-Item -ItemType Directory -Force -Path dist | Out-Null
+Copy-Item "$out/RAMzes.exe","$out/ramzes-cli.exe" -Destination dist

@@ -11,15 +11,15 @@
 
 Check newly installed memory for errors or compare bandwidth and latency before and after changing BIOS settings. RAMzes runs offline without installation, extra drivers, or administrator privileges.
 
-[**Download v0.2.1 · Windows x64 (ZIP)**][download] · [SHA-256][checksum] · [Releases][releases] · [Sample report](#read-the-report) · [CLI](docs/cli.en.md) · [Build](#build-from-source)
+**Rust is the primary implementation.** [Build for Windows](#build-from-source)
 
-> The screenshots show the [build from `main`](#build-from-source) with the pharaoh logo and TXT export. [Release v0.2.1][release] uses the pyramid logo and exports JSON and CSV.
+[Previous Go version v0.2.1 (ZIP)][download] · [SHA-256][checksum] · [Releases][releases] · [Sample report](#read-the-report) · [CLI](docs/cli.en.md) · [Build](#build-from-source)
 
 ![RAMzes Memory Test showing Quick, Thorough, and Extended tests with estimated memory sizes](docs/screenshots/ramzes-home.en.png)
 
 ## Quick start
 
-1. Extract the [Windows ZIP][download] and open `RAMzes.exe`.
+1. After building, open the `dist` folder and run `RAMzes.exe`.
 2. To switch from Russian to English, open **Настройки** (Settings) in the sidebar and select **English** under **Язык** (Language).
 3. Save your work. Open **Memory Test** and select **Quick**. The test starts immediately.
 4. When the test finishes, select **Report**. You can reopen saved runs in **History**.
@@ -101,9 +101,7 @@ $report.Description.EN
 
 ## Build from source
 
-See the [experimental Rust build](rust/README.md) for the separate port. The instructions below build the Go version.
-
-Install Go 1.24.5 or later, Node.js 22.12 or later, and npm. Run the command for your platform from the repository root.
+Install current stable Rust, Node.js 22.12+ and npm. On Windows use Developer PowerShell x64 with Visual Studio C++ Build Tools and Windows SDK. On Linux install MinGW-w64 with windres and run `rustup target add x86_64-pc-windows-gnu`.
 
 **Windows x64 · PowerShell**
 
@@ -117,7 +115,7 @@ Install Go 1.24.5 or later, Node.js 22.12 or later, and npm. Run the command for
 (cd frontend && npm ci) && sh build.sh
 ```
 
-Both commands produce `dist/RAMzes.exe` and `dist/ramzes-cli.exe`. On Windows, build the frontend before running the Go tests.
+Both commands produce `dist/RAMzes.exe` and `dist/ramzes-cli.exe`. Keep WebView2Loader.dll alongside the GNU build.
 
 Developer guides in Russian · [Architecture](docs/architecture.md) · [Testing](docs/testing.md) · [Roadmap](docs/roadmap.md)
 

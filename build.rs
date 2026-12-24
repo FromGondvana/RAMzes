@@ -3,11 +3,11 @@ fn main() {
     if env::var("CARGO_CFG_TARGET_OS").unwrap() != "windows" {
         return;
     }
-    println!("cargo:rerun-if-changed=../frontend/dist");
-    println!("cargo:rerun-if-changed=../cmd/resources/RAMzes.ico");
+    println!("cargo:rerun-if-changed=frontend/dist");
+    println!("cargo:rerun-if-changed=resources/RAMzes.ico");
     println!("cargo:rerun-if-changed=build.rs");
     let out = PathBuf::from(env::var_os("OUT_DIR").unwrap());
-    let icon = fs::canonicalize("../cmd/resources/RAMzes.ico").unwrap();
+    let icon = fs::canonicalize("resources/RAMzes.ico").unwrap();
     let version = env!("CARGO_PKG_VERSION");
     let number = format!(
         "{},{},{},0",

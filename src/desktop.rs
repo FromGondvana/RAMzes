@@ -15,7 +15,7 @@ use tao::{
     window::WindowBuilder,
 };
 use wry::{WebContext, WebViewBuilder, http::Response};
-static FRONTEND: Dir = include_dir!("$CARGO_MANIFEST_DIR/../frontend/dist");
+static FRONTEND: Dir = include_dir!("$CARGO_MANIFEST_DIR/frontend/dist");
 
 #[derive(Deserialize)]
 struct Request {

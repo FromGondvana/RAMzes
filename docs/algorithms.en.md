@@ -2,7 +2,7 @@
 
 **English** · [Русский](algorithms.md) · [RAMzes](../README.md)
 
-In Go, each worker checks its own range of 64-bit words using `atomic.LoadUint64` for reads. The experimental Rust build uses read_volatile and write_volatile on u64 words. This does not bypass CPU caches. The byte offset in a report is the word index across the entire buffer multiplied by eight.
+Each worker owns a separate range of u64 words. Tests use read_volatile and write_volatile without bypassing the CPU cache. Report offsets are in bytes from the start of the buffer.
 
 ## Test presets
 
