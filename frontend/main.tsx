@@ -360,7 +360,7 @@ function App() {
     <div className={theme} lang={lang}>
       <aside>
         <h2>
-          <img src="/ramzes.svg" width="36" alt="" />
+          <img src="/branding/RAMzes.svg" width="44" height="44" alt="" />
           <span>
             <span className="good">RAM</span>zes
           </span>
