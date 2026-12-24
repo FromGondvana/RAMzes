@@ -1,0 +1,14 @@
+RAMzes · Quick test · 2026-12-24 01:10:54 +00:00
+Completed
+No mismatches were found in the memory allocated by Windows. This covers only part of your RAM. If problems persist, run a bootable memory test.
+
+Duration — 0.117 s
+Test size — 32 MiB
+Configured threads — 2
+Planned passes — 1
+Steps completed — 2 of 2
+Mismatches — 0
+Selected checks — Address Pattern, Checkerboard Pattern
+One step is one check in a single pass.
+
+RAMzes v0.2.1

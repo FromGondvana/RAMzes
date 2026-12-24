@@ -5,100 +5,103 @@
   </picture>
 </h1>
 
-**RAMzes** — утилита для проверки оперативной памяти и измерения её производительности в Windows 10 и 11 (x64).
+**English** · [Русский](README.ru.md)
 
-Проверьте новые модули на ошибки прямо в Windows или сравните скорость и задержку памяти до и после настройки BIOS. RAMzes работает без установки, доступа к интернету и прав администратора.
+**RAMzes** is a portable utility for testing and benchmarking RAM on Windows 10 and 11 (x64).
 
-[**Скачать v0.2.1 · Windows x64 (ZIP)**][download] · [SHA-256][checksum] · [Все версии][releases] · [Отчёт](#как-читать-отчёт) · [CLI](docs/cli.md) · [Сборка](#сборка)
+Check newly installed memory for errors or compare bandwidth and latency before and after changing BIOS settings. RAMzes runs offline without installation, extra drivers, or administrator privileges.
 
-> На снимках показана [сборка из ветки `main`](#сборка) с логотипом фараона и экспортом в TXT. В [релизе v0.2.1][release] сохранён логотип пирамиды, а отчёты доступны в JSON и CSV.
+[**Download v0.2.1 · Windows x64 (ZIP)**][download] · [SHA-256][checksum] · [Releases][releases] · [Sample report](#read-the-report) · [CLI](docs/cli.en.md) · [Build](#build-from-source)
 
-![Три режима проверки памяти в RAMzes с оценкой объёма для каждого режима](docs/screenshots/ramzes-home.png)
+> The screenshots show the [build from `main`](#build-from-source) with the pharaoh logo and TXT export. [Release v0.2.1][release] uses the pyramid logo and exports JSON and CSV.
 
-## Быстрый старт
+![RAMzes Memory Test showing Quick, Thorough, and Extended tests with estimated memory sizes](docs/screenshots/ramzes-home.en.png)
 
-1. Распакуйте [архив с программой][download] и откройте `RAMzes.exe`.
-2. Сохраните открытые документы. На вкладке **«Проверка памяти»** нажмите **«Быстрая»**. Тест начнётся сразу.
-3. Дождитесь результата и нажмите **«К отчёту»**. В **«Истории»** можно вернуться к любому сохранённому запуску.
+## Quick start
+
+1. Extract the [Windows ZIP][download] and open `RAMzes.exe`.
+2. To switch from Russian to English, open **Настройки** (Settings) in the sidebar and select **English** under **Язык** (Language).
+3. Save your work. Open **Memory Test** and select **Quick**. The test starts immediately.
+4. When the test finishes, select **Report**. You can reopen saved runs in **History**.
 
 <details>
-<summary>Если окно программы не открывается</summary>
+<summary>If the app window doesn't open</summary>
 
-Для графического интерфейса нужен [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/#download). Если его нет, выберите **Evergreen Standalone Installer → x64**. Для запуска из PowerShell достаточно `ramzes-cli.exe`. Windows SmartScreen может предупредить о неподписанном приложении.
+The desktop app requires [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/#download). If it's missing, choose **Evergreen Standalone Installer → x64**. You can also run `ramzes-cli.exe` from PowerShell without WebView2. Windows SmartScreen may display a warning because the binaries are unsigned.
 
 </details>
 
-## Какую проверку выбрать
+## Choose a memory test
 
-| Когда запускать | Режим | Объём теста |
+| When to run it | Test | Memory used |
 | --- | --- | --- |
-| Для первой проверки | **Быстрая** · 2 теста | До 512 МиБ |
-| После установки новых модулей | **Тщательная** · 6 тестов | До половины доступной памяти |
-| Если компьютер периодически зависает или перезагружается | **Длительная** · 9 тестов по 3 раза | До половины доступной памяти |
+| For a first check | **Quick** · 2 checks | Up to 512 MiB |
+| After installing new RAM | **Thorough** · 6 checks | Up to half of available RAM |
+| If the PC freezes or restarts intermittently | **Extended** · 9 checks per pass, 3 passes | Up to half of available RAM |
 
-RAMzes записывает данные в память и сверяет их при чтении. В длительном режиме один из [девяти алгоритмов](docs/algorithms.md) проверяет, сохраняются ли данные после минутной паузы. За один проход RAMzes делает две такие паузы, за три прохода на ожидание уходит шесть минут. Остановить тест можно и [во время паузы](docs/screenshots/ramzes-run.png).
+RAMzes writes known values to memory and checks what it reads back. **Extended** includes [Bit Fade](docs/algorithms.en.md), which checks whether data survives a one-minute wait. Each pass includes two waits, for a total of six minutes across three passes. You can stop the test [during a wait](docs/screenshots/ramzes-run.en.png).
 
-Объём на кнопках приблизительный. Перед запуском RAMzes уточняет, сколько памяти доступно, и оставляет резерв для Windows. Его можно увеличить в **«Настройках»**.
+The sizes shown above the Start buttons are estimates. RAMzes checks available memory again at launch and leaves a reserve for Windows. You can increase the reserve in **Settings**.
 
 <details>
-<summary><strong>Как задать объём, число потоков и свой набор тестов</strong></summary>
+<summary>Set the test size, thread count, and individual checks</summary>
 
-Откройте **«Дополнительно»** на вкладке **«Проверка памяти»**. Укажите объём и число потоков. Чтобы выбрать алгоритмы и число проходов, включите режим **«Своя»**. Для непрерывного теста выберите **«До остановки»**.
+Open **Memory Test → Advanced** to set the memory size and thread count. Choose **Custom** to select checks and set the number of passes. Enable **Continuous** to repeat the checks until you stop the test.
 
-Нажмите **«Запустить»** внутри этого раздела. Три основные кнопки используют автоматические параметры. При ручном запуске и в командной строке автоматический объём ограничен 512 МиБ.
+Select **Start** inside **Advanced** to apply your settings. The three preset buttons always choose their own settings. In Advanced and on the command line, automatic sizing is capped at 512 MiB.
 
 </details>
 
-## Как читать отчёт
+## Read the report
 
-В этом примере RAMzes проверил **32 МиБ** и завершил **2 из 2 этапов** без ошибок. Число этапов показывает, сколько тестов выполнено. Объём проверенной памяти указан отдельно.
+In this example, RAMzes tested **32 MiB** and completed **2 of 2 steps** with no errors. The step count tells you how many checks finished. The test size tells you how much memory RAMzes used.
 
-![Отчёт быстрой проверки на 32 МиБ со списком тестов и кнопками экспорта](docs/screenshots/ramzes-report.png)
+![Quick test report showing 32 MiB tested, two steps completed, and zero mismatches](docs/screenshots/ramzes-report.en.png)
 
-- **Ошибок нет.** Все прочитанные значения совпали с записанными. Если сбои продолжаются, проверьте память с загрузочного носителя.
-- **Есть хотя бы одна ошибка.** Сохраните отчёт и повторите тест с теми же параметрами. Если расхождение повторится, проведите независимую проверку с загрузочного носителя.
-- **Тест прерван.** Учитывайте только выполненные этапы и уже найденные ошибки. При техническом сбое откройте «Технические сведения» и выполните рекомендацию в отчёте.
+- **No errors found.** All values matched. If the computer still freezes or restarts, run a bootable memory test.
+- **One or more mismatches.** Save the report and repeat the test with the same settings. If the error recurs, confirm it with an independent bootable memory test.
+- **Stopped or failed.** Check how far the test got and whether it found any errors before stopping. If the run failed, open **Technical details** and follow the recommendation in the report.
 
-> **Границы проверки.** Windows выделяет программе только часть оперативной памяти. Даже успешная длительная проверка не гарантирует исправность всех модулей. По смещению ошибки определить неисправную планку нельзя. [Ограничения диагностики](docs/limitations.md)
+> **Coverage limits.** Windows makes only part of your RAM available for testing. Even a clean Extended run cannot rule out a faulty module. The offset of a mismatch cannot identify a physical memory stick. [How Windows affects testing](docs/limitations.en.md)
 
-### Как сохранить результат
+### Save a report
 
-В **«Истории»** выберите запуск по дате и времени. Для анализа в таблице сохраните **CSV**, для полной конфигурации и результатов — **JSON**. Чтобы отправить специалисту краткий отчёт на языке интерфейса, выберите [**TXT**](docs/report-example.txt).
+In **History**, select a run by date and time. Choose **CSV** for a spreadsheet or **JSON** for the full configuration and results. The build from `main` also exports a [plain-text summary](docs/report-example.en.txt) in the interface language.
 
-История приложения и командной строки хранится на этом компьютере в `%APPDATA%\KOS MemTest\history`.
+The desktop app and CLI share a local history folder at `%APPDATA%\KOS MemTest\history`.
 
-## Как сравнить производительность
+## Compare memory performance
 
-На вкладке **«Производительность»** выберите два потока или больше. RAMzes выполнит две серии измерений на одном объёме данных — сначала в одном потоке, затем в выбранном числе потоков.
+Open **Benchmark** and select at least two threads. RAMzes runs each operation first with one thread and then with the selected thread count, using the same buffer size.
 
-| Показатель | Как сравнивать |
+| Metric | How to compare results |
 | --- | --- |
-| Чтение, запись и копирование, ГБ/с | Чем выше значение, тем больше данных передаётся за секунду. |
-| Задержка доступа, нс | Чем ниже значение, тем быстрее выполняется одно обращение к памяти. |
+| Read, write, and copy bandwidth (GB/s) | Higher values mean more data transferred per second. |
+| Access latency (ns) | Lower values mean less time per dependent memory access. |
 
-Для сравнения до и после изменения настроек сохраните первый результат в CSV. Повторите замер с тем же объёмом, размером блока и числом потоков при похожей фоновой нагрузке. Если RAMzes предупреждает о влиянии кеша процессора, увеличьте объём в пределах доступного лимита для обеих серий.
+To compare two configurations, save the first run as CSV. Repeat the benchmark with the same buffer size, block size, and thread count under a similar background load. If RAMzes flags a possible CPU cache effect, try a larger buffer within the safe limit and repeat both runs.
 
-## Командная строка
+## Command line
 
-Откройте PowerShell в папке с `ramzes-cli.exe`.
+Open PowerShell in the folder containing `ramzes-cli.exe`.
 
 ```powershell
-# Сведения о памяти и установленных модулях
+# Show memory and module information
 .\ramzes-cli.exe -mode info
 
-# Быстрая проверка с выводом заключения на русском языке
+# Run a quick test and print the summary in English
 $report = .\ramzes-cli.exe -mode quick | ConvertFrom-Json
-$report.Description.RU
+$report.Description.EN
 
-# Пять замеров каждой операции с сохранением результатов в новый файл
+# Measure each operation five times and save the results to a new file
 .\ramzes-cli.exe -mode benchmark -threads 2 -mib 512 -rounds 5 -csv bench.csv
 ```
 
-[Все параметры, примеры и коды завершения](docs/cli.md)
+[CLI options, examples, and exit codes](docs/cli.en.md)
 
-## Сборка
+## Build from source
 
-Понадобятся Go 1.24.5 или новее, Node.js 22.12+ и npm. Выполните команду из корня проекта.
+Install Go 1.24.5 or later, Node.js 22.12 or later, and npm. Run the command for your platform from the repository root.
 
 **Windows x64 · PowerShell**
 
@@ -106,19 +109,21 @@ $report.Description.RU
 .\build.ps1
 ```
 
-**Linux · кросс-компиляция для Windows x64**
+**Linux · Cross-compile for Windows x64**
 
 ```sh
 (cd frontend && npm ci) && sh build.sh
 ```
 
-Готовые файлы — `dist/RAMzes.exe` и `dist/ramzes-cli.exe`. На Windows перед запуском тестов Go соберите интерфейс.
+Both commands produce `dist/RAMzes.exe` and `dist/ramzes-cli.exe`. On Windows, build the frontend before running the Go tests.
 
-[Архитектура](docs/architecture.md) · [Тестирование](docs/testing.md) · [План развития](docs/roadmap.md) · [Сторонние компоненты](THIRD_PARTY.txt)
+Developer guides in Russian · [Architecture](docs/architecture.md) · [Testing](docs/testing.md) · [Roadmap](docs/roadmap.md)
 
-## Обратная связь
+[Third-party notices](THIRD_PARTY.txt)
 
-Если заметили проблему, укажите [версию RAMzes](docs/screenshots/ramzes-about.png), версию Windows и выбранный режим. Перед публикацией отчёта или снимка экрана скройте серийные номера модулей.
+## Feedback
+
+When reporting an issue, include your [RAMzes version](docs/screenshots/ramzes-about.en.png), Windows version, and test mode. Remove memory module serial numbers before sharing reports or screenshots.
 
 [Telegram · @Olgardd](https://t.me/Olgardd) · [Gmail · KosenkoOleg.dev@gmail.com](mailto:KosenkoOleg.dev@gmail.com)
 
