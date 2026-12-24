@@ -101,6 +101,8 @@ $report.Description.EN
 
 ## Build from source
 
+See the [experimental Rust build](rust/README.md) for the separate port. The instructions below build the Go version.
+
 Install Go 1.24.5 or later, Node.js 22.12 or later, and npm. Run the command for your platform from the repository root.
 
 **Windows x64 · PowerShell**

@@ -1,0 +1,209 @@
+use crate::{Control, Fault};
+use chrono::Utc;
+use std::time::{Duration, Instant};
+
+pub const NAMES: [&str; 9] = [
+    "Address Pattern",
+    "Checkerboard Pattern",
+    "Random Data Pattern",
+    "Moving Inversions",
+    "Block Move",
+    "Modulo Pattern",
+    "Walking Ones",
+    "Walking Zeros",
+    "Bit Fade",
+];
+pub const CHECKS: [usize; 9] = [1, 2, 1, 1, 1, 20, 64, 64, 2];
+
+fn mix(x: u64) -> u64 {
+    let x = x.wrapping_add(0x9e3779b97f4a7c15);
+    let x = (x ^ (x >> 30)).wrapping_mul(0xbf58476d1ce4e5b9);
+    let x = (x ^ (x >> 27)).wrapping_mul(0x94d049bb133111eb);
+    x ^ (x >> 31)
+}
+
+// Each worker holds an exclusive slice for one step. Volatile access keeps
+// the compiler from folding a load into the value we expected to find.
+fn read(word: &u64) -> u64 {
+    // SAFETY: the aligned word is initialized and exclusively owned by this worker.
+    unsafe { std::ptr::read_volatile(word) }
+}
+fn write(word: &mut u64, value: u64) {
+    // SAFETY: the mutable reference points to a live, aligned word.
+    unsafe { std::ptr::write_volatile(word, value) }
+}
+
+pub(crate) struct Worker<'a> {
+    pub control: &'a Control,
+    pub base: usize,
+    pub pass: usize,
+    pub algorithm: usize,
+    pub fade: Duration,
+    pub start: Instant,
+    #[cfg(test)]
+    pub inject: bool,
+}
+impl Worker<'_> {
+    fn before_read(&mut self, _data: &mut [u64]) {
+        #[cfg(test)]
+        if std::mem::take(&mut self.inject) {
+            _data[10] ^= 1 << 42;
+        }
+    }
+    fn check(&self, i: usize, expected: u64, actual: u64) {
+        if expected != actual {
+            self.control.record(Fault {
+                algorithm: NAMES[self.algorithm].to_owned(),
+                pass: self.pass,
+                offset: (self.base + i) * 8,
+                expected: format!("0x{expected:016X}"),
+                actual: format!("0x{actual:016X}"),
+                at: Utc::now(),
+            });
+        }
+    }
+    fn fill(&self, data: &mut [u64], pattern: impl Fn(usize) -> u64) -> Result<(), ()> {
+        for (i, w) in data.iter_mut().enumerate() {
+            if i % 8192 == 0 {
+                self.control.check()?
+            }
+            write(w, pattern(i));
+        }
+        Ok(())
+    }
+    fn verify(&mut self, data: &mut [u64], pattern: impl Fn(usize) -> u64) -> Result<(), ()> {
+        self.before_read(data);
+        for (i, w) in data.iter().enumerate() {
+            if i % 8192 == 0 {
+                self.control.check()?
+            }
+            self.check(i, pattern(i), read(w));
+        }
+        self.control.verified();
+        self.control.check()
+    }
+    fn round(&mut self, data: &mut [u64], pattern: impl Fn(usize) -> u64) -> Result<(), ()> {
+        self.fill(data, &pattern)?;
+        self.verify(data, pattern)
+    }
+    pub fn run(&mut self, data: &mut [u64]) -> Result<(), ()> {
+        let base = self.base;
+        let pass = self.pass as u64;
+        match self.algorithm {
+            0 => self.round(data, |i| ((base + i) * 8) as u64)?,
+            1 => {
+                for k in 0..2 {
+                    self.round(data, |i| {
+                        if (base + i + k) % 2 == 0 {
+                            0xaaaaaaaaaaaaaaaa
+                        } else {
+                            0x5555555555555555
+                        }
+                    })?
+                }
+            }
+            2 => self.round(data, |i| mix((base + i) as u64 ^ (pass << 40)))?,
+            3 => {
+                self.fill(data, |_| 0)?;
+                self.before_read(data);
+                for (i, w) in data.iter_mut().enumerate() {
+                    if i % 8192 == 0 {
+                        self.control.check()?
+                    }
+                    self.check(i, 0, read(w));
+                    write(w, !0);
+                }
+                for (i, w) in data.iter_mut().enumerate().rev() {
+                    if i % 8192 == 0 {
+                        self.control.check()?
+                    }
+                    self.check(i, !0, read(w));
+                    write(w, 0);
+                }
+                self.verify(data, |_| 0)?;
+            }
+            4 => {
+                self.fill(data, |i| mix((base + i) as u64))?;
+                let n = data.len() / 2;
+                for i in 0..n {
+                    if i % 512 == 0 {
+                        self.control.check()?
+                    }
+                    let v = read(&data[i]);
+                    write(&mut data[n + i], v);
+                }
+                self.verify(data, |i| {
+                    mix((base + if (n..2 * n).contains(&i) { i - n } else { i }) as u64)
+                })?;
+            }
+            5 => {
+                for k in 0..20 {
+                    for i in (k..data.len()).step_by(20) {
+                        if i % 8192 < 20 {
+                            self.control.check()?
+                        }
+                        write(&mut data[i], !0)
+                    }
+                    for (i, w) in data.iter_mut().enumerate() {
+                        if i % 8192 == 0 {
+                            self.control.check()?
+                        }
+                        if i % 20 != k {
+                            write(w, 0)
+                        }
+                    }
+                    self.verify(data, |i| if i % 20 == k { !0 } else { 0 })?;
+                }
+            }
+            6 | 7 => {
+                let mask = if self.algorithm == 6 { 0 } else { u64::MAX };
+                for b in 0..64 {
+                    self.round(data, |_| mask ^ (1 << b))?
+                }
+            }
+            8 => {
+                for v in [0, u64::MAX] {
+                    self.fill(data, |_| v)?;
+                    self.control.wait(self.start, self.fade)?;
+                    self.verify(data, |_| v)?;
+                }
+            }
+            _ => unreachable!(),
+        }
+        Ok(())
+    }
+}
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn patterns() {
+        for (algorithm, checks) in CHECKS.into_iter().enumerate() {
+            for inject in [false, true] {
+                let c = Control::default();
+                let mut worker = Worker {
+                    control: &c,
+                    base: 103,
+                    pass: 2,
+                    algorithm,
+                    fade: Duration::from_millis(1),
+                    start: Instant::now(),
+                    inject,
+                };
+                let mut data = vec![0; 2051];
+                worker.run(&mut data).unwrap();
+                assert_eq!(c.checks.load(std::sync::atomic::Ordering::Relaxed), checks);
+                let faults = c.faults.lock().unwrap();
+                assert_eq!(faults.len(), usize::from(inject), "{}", NAMES[algorithm]);
+                for f in faults.iter() {
+                    assert_eq!(f.offset, 113 * 8);
+                    let parse = |s: &str| u64::from_str_radix(&s[2..], 16).unwrap();
+                    assert_eq!(parse(&f.actual) ^ parse(&f.expected), 1 << 42);
+                }
+                drop(faults);
+                c.stop();
+                assert!(worker.run(&mut data).is_err());
+            }
+        }
+    }
+}
