@@ -1,6 +1,18 @@
 import { History, Gauge, ShieldQuestion } from "lucide-react";
 import type { State } from "./main";
 
+declare global {
+  interface Window {
+    runtime?: { BrowserOpenURL(url: string): void };
+  }
+}
+
+function openContact(event: React.MouseEvent<HTMLAnchorElement>) {
+  if (!window.runtime) return;
+  event.preventDefault();
+  window.runtime.BrowserOpenURL(event.currentTarget.href);
+}
+
 export type T = (ru: string, en: string) => string;
 
 function check(t: T, name: string) {
@@ -133,7 +145,7 @@ export function About({
   return (
     <>
       <section className="about">
-        <img src="/ramzes.svg" width="70" alt="" />
+        <img src="/branding/RAMzes.svg" width="96" height="96" alt="" />
         <div>
           <h2>
             <span>
@@ -142,6 +154,15 @@ export function About({
             <small>{s.Version} · Windows 10 / 11 x64</small>
           </h2>
           <small>{s.Credit}</small>
+          <div className="feedback">
+            <span>{t("Обратная связь", "Feedback")}</span>
+            <a href="https://t.me/Olgardd" onClick={openContact}>
+              Telegram @Olgardd
+            </a>
+            <a href="mailto:KosenkoOleg.dev@gmail.com" onClick={openContact}>
+              KosenkoOleg.dev@gmail.com
+            </a>
+          </div>
         </div>
       </section>
       <section className="catalog">

@@ -458,6 +458,17 @@ strong {
   font-weight: 400;
   letter-spacing: 0;
 }
+.feedback {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  margin-top: 12px;
+  font-size: 14px;
+}
+.feedback a {
+  color: var(--accent);
+  text-underline-offset: 3px;
+}
 .catalog > h3:first-child {
   margin-top: 0;
 }

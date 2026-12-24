@@ -1,4 +1,4 @@
-# RAMzes
+<h1><img src="frontend/public/branding/RAMzes.svg" width="72" height="72" align="center" alt=""> RAMzes</h1>
 
 **Диагностика оперативной памяти и измерение её производительности в Windows 10 и 11 x64.** RAMzes записывает данные в доступную память, читает их обратно и сообщает о расхождениях. Отдельно можно измерить скорость чтения, записи и копирования, а также задержку доступа.
 
@@ -103,5 +103,10 @@
 Результат сборки — `dist/RAMzes.exe` и `dist/ramzes-cli.exe`. На Windows перед запуском тестов Go соберите интерфейс, который встраивается через `go:embed`.
 
 [Архитектура](docs/architecture.md) · [Тестирование](docs/testing.md) · [План развития](docs/roadmap.md) · [Сторонние компоненты](THIRD_PARTY.txt)
+
+## Обратная связь
+
+- Telegram — [@Olgardd](https://t.me/Olgardd)
+- Gmail — [KosenkoOleg.dev@gmail.com](mailto:KosenkoOleg.dev@gmail.com)
 
 **KOS LAB · Oleg Kosenko**

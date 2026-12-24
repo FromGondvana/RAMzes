@@ -5,16 +5,17 @@ import (
 	"bytes"
 	_ "embed"
 	"fmt"
-	"github.com/tc-hib/winres"
-	vi "github.com/tc-hib/winres/version"
-	"image/png"
-	"kos/version"
 	"log"
 	"os"
+
+	"kos/version"
+
+	"github.com/tc-hib/winres"
+	vi "github.com/tc-hib/winres/version"
 )
 
-//go:embed icon.png
-var logo []byte
+//go:embed RAMzes.ico
+var iconData []byte
 
 func check(err error) {
 	if err != nil {
@@ -22,9 +23,7 @@ func check(err error) {
 	}
 }
 func main() {
-	img, err := png.Decode(bytes.NewReader(logo))
-	check(err)
-	icon, err := winres.NewIconFromResizedImage(img, []int{256, 128, 64, 48, 32, 24, 16})
+	icon, err := winres.LoadICO(bytes.NewReader(iconData))
 	check(err)
 	var rs winres.ResourceSet
 	check(rs.SetIcon(winres.ID(3), icon)) // Wails' default AppIconID
