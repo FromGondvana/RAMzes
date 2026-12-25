@@ -111,7 +111,9 @@ In **History**, choose **Retest failed checks** and select 1, 3, 5 or 10 passes.
 
 ## RAMzes Boot Probe
 
-The experimental UEFI x64 app runs before Windows. **It tests only a 4 MiB buffer allocated by the firmware.** A successful run covers that buffer alone. Use the Windows app for larger tests.
+RAMzes Boot Probe runs on UEFI x64 before Windows starts. **The 4 MiB limit is temporary and applies only to the experimental Boot Probe in v0.3.0.** This version uses a small buffer to test the diagnostic core and Hybrid interface under UEFI. A successful run covers only that buffer. For larger tests today, use the Windows app.
+
+In the next version, **v0.4.0**, we plan to remove this limit and run a full test of all safely accessible RAM. Memory reserved by the firmware or in use by RAMzes will be excluded. The report will show how much memory was tested and why any regions were skipped.
 
 ![RAMzes Boot v0.3.0 test selection in QEMU with OVMF](docs/screenshots/ramzes-boot.en.png)
 
