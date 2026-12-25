@@ -385,6 +385,11 @@ fn execute(
                     if c.check().is_err() {
                         break 'passes;
                     }
+                    // All workers have joined. Never advance on an incomplete round.
+                    if c.checks.load(Relaxed) != r.checks_total {
+                        c.fail("verification count mismatch".into());
+                        break 'passes;
+                    }
                     r.done += 1;
                     if !cfg.continuous && r.done.is_multiple_of(list.len()) && pass < cfg.passes {
                         r.estimated_total =
@@ -469,6 +474,34 @@ mod tests {
         }
         assert!(c.check().is_err());
         assert_eq!(c.faults.lock().unwrap().len(), 1024);
+    }
+    #[test]
+    fn cancellation_keeps_faults_and_exact_values() {
+        use ramzes_core::{Host, Mismatch};
+        let c = Control::default();
+        let start = Instant::now();
+        let mut host = patterns::DesktopHost { control: &c, start };
+        host.mismatch(Mismatch {
+            algorithm: Algorithm::Address,
+            pass: 1,
+            offset: 80,
+            expected: 0x50,
+            actual: (1u64 << 63) | 0x50,
+            rereads: [0x50; 3],
+        });
+        c.stop();
+        let r = finalize(Report::default(), &c, start, Ok(()));
+        assert_eq!(r.status, "cancelled");
+        assert_eq!((r.errors, r.faults.len(), r.done), (1, 1, 0));
+        assert_eq!(r.faults[0].actual, "0x8000000000000050");
+        for ru in [true, false] {
+            let txt = reports::text(&r, ru);
+            assert!(txt.contains("cancelled") && txt.contains("0x8000000000000050"));
+        }
+        let csv = String::from_utf8(reports::csv(&r).unwrap()).unwrap();
+        assert!(csv.contains("cancelled") && csv.contains("0x8000000000000050"));
+        let round_trip: Report = serde_json::from_slice(&serde_json::to_vec(&r).unwrap()).unwrap();
+        assert_eq!(round_trip.faults[0].actual, r.faults[0].actual);
     }
     #[test]
     fn cancel_during_fade() {

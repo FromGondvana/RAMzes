@@ -7,26 +7,17 @@
 
 **English** · [Русский](README.ru.md)
 
-**RAMzes** is a portable utility for testing and benchmarking RAM on Windows 10 and 11 (x64).
+**RAMzes v0.3.0** tests RAM and measures memory performance on Windows 10 and 11 (x64). The desktop app and CLI run offline without installation, extra drivers, or administrator privileges.
 
-Check newly installed memory for errors or compare bandwidth and latency before and after changing BIOS settings. RAMzes runs offline without installation, extra drivers, or administrator privileges.
-
-**Rust is the primary implementation.** [Build for Windows](#build-from-source)
-
-[Previous Go version v0.2.1 (ZIP)][download] · [SHA-256][checksum] · [Releases][releases] · [Sample report](#read-the-report) · [CLI](docs/cli.en.md) · [Build](#build-from-source)
+[Build for Windows](#build-from-source) · [Quick start](#quick-start) · [Read a report](#read-the-report) · [CLI](docs/cli.en.md) · [Boot Probe](#ramzes-boot-probe) · [Releases][releases]
 
 ![RAMzes Memory Test showing Quick, Thorough, and Extended tests with estimated memory sizes](docs/screenshots/ramzes-home.en.png)
 
-## Shared core in v0.3.0-alpha.4
+## What's new in 0.3.0
 
-Desktop and CLI run the same ten algorithms from [ramzes-core](crates/ramzes-core/src/lib.rs), a Rust library with no standard library or external dependencies. A separate [UEFI x64 probe](boot-probe/README.md) exercises the core on a 4 MiB buffer under QEMU. Use the Windows app for regular diagnostics.
-
-## New in v0.3.0-alpha.3
-
-1. In **History**, open a report with mismatches. Under **Retest failed checks** select 1, 3, 5 or 10 passes and the original size or automatic sizing up to 512 MiB. The new report selects the original for comparison. Physical pages can differ.
-2. In **Memory Test → Advanced → Custom**, choose checks and settings and save a named preset. Select a saved preset and click **Apply** to review its settings before starting. The current OS reserve stays in effect.
-3. **Stop on first error** ends a manual test or retest after the first mismatch. Leave it off to collect more faults up to the safety limit.
-4. **March C-** tests transitions between zeros and ones in ascending and descending order. It is included in Extended and available in Custom.
+- **Shared Rust core.** Desktop, CLI and Boot Probe use the same ten algorithms from [ramzes-core](crates/ramzes-core/src/lib.rs). Windows retains the history of earlier Go runs.
+- **Mismatch analysis.** The first mismatch appears on a 64-bit grid with the changed positions and directions. Stopping a run preserves the mismatches already found.
+- **Repeatable tests.** Save a custom preset, rerun just the checks that found errors and compare the results with the original report.
 
 ## Quick start
 
@@ -77,7 +68,7 @@ In this example, RAMzes tested **32 MiB** and completed **2 of 2 steps** with no
 
 ### Save a report
 
-In **History**, select a run by date and time. Choose **CSV** for a spreadsheet or **JSON** for the full configuration and results. The build from `main` also exports a [plain-text summary](docs/report-example.en.txt) in the interface language.
+In **History**, select a run by date and time. Choose **CSV** for a spreadsheet or **JSON** for the full configuration and results. RAMzes also exports a [plain-text summary](docs/report-example.en.txt) in the interface language.
 
 The desktop app and CLI share a local history folder at `%APPDATA%\KOS MemTest\history`.
 
@@ -110,11 +101,23 @@ $report.Description.EN
 
 [CLI options, examples, and exit codes](docs/cli.en.md)
 
-## Analyzing errors in v0.3.0-alpha.2
+## Investigate a mismatch
 
 In **History**, select a report and choose a reference run under **Compare with**. Use the same settings and load for both runs. The report shows [changed bits and a map of offsets](docs/algorithms.en.md#understanding-a-mismatch). Additional reads of the same word do not add to the mismatch count.
 
 On new mismatches RAMzes saves a partial report at the next progress update. A partial report only covers the observations already saved. An abrupt freeze may prevent the last update from reaching disk.
+
+In **History**, choose **Retest failed checks** and select 1, 3, 5 or 10 passes. Use the original size or automatic sizing up to 512 MiB. Physical pages may differ between runs. **Stop on first error** is available for manual tests and retests.
+
+## RAMzes Boot Probe
+
+The experimental UEFI x64 app runs before Windows. **It tests only a 4 MiB buffer allocated by the firmware.** A successful run covers that buffer alone. Use the Windows app for larger tests.
+
+![RAMzes Boot v0.3.0 test selection in QEMU with OVMF](docs/screenshots/ramzes-boot.en.png)
+
+Use **1–3** or the arrow keys to select a mode, **Enter** to start, **L** to switch between English and Russian, and **Esc** to stop. Press **T** in the menu to use the text console. The unsigned EFI image may be blocked by Secure Boot.
+
+[Build and run Boot Probe (Russian)](boot-probe/README.md) · [UEFI implementation](boot-probe/src/main.rs)
 
 ## Build from source
 
@@ -134,9 +137,13 @@ Install current stable Rust, Node.js 22.12+ and npm. On Windows use Developer Po
 
 Both commands produce `dist/RAMzes.exe` and `dist/ramzes-cli.exe`. Keep WebView2Loader.dll alongside the GNU build.
 
-Developer guides in Russian · [Architecture](docs/architecture.md) · [Testing](docs/testing.md) · [Roadmap](docs/roadmap.md)
+Developer guides in Russian · [Product](PRODUCT.md) · [Architecture](docs/architecture.md) · [Testing](docs/testing.md) · [Roadmap](docs/roadmap.md)
 
 [Third-party notices](THIRD_PARTY.txt)
+
+## Previous version
+
+[Go v0.2.1 for Windows x64 (ZIP)][download] · [SHA-256 for v0.2.1][checksum] · [Go source](https://github.com/FromGondvana/RAMzes/tree/f8e671344aa7eaf705c1c14e381152b23de184a0)
 
 ## Feedback
 
@@ -148,5 +155,4 @@ When reporting an issue, include your [RAMzes version](docs/screenshots/ramzes-a
 
 [download]: https://github.com/FromGondvana/RAMzes/raw/9d8953b7e44e5e48fcd5a7c355e491a7612d2d90/RAMzes-v0.2.1-Windows-x64.zip
 [checksum]: https://github.com/FromGondvana/RAMzes/blob/9d8953b7e44e5e48fcd5a7c355e491a7612d2d90/RAMzes-v0.2.1-SHA256.txt
-[release]: https://github.com/FromGondvana/RAMzes/releases/tag/v0.2.1
 [releases]: https://github.com/FromGondvana/RAMzes/releases

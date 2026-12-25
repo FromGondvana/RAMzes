@@ -1,0 +1,79 @@
+/* Hybrid. Desktop and the standalone Boot preview share these roles. */
+.dark,
+.light {
+  color-scheme: dark;
+  --bg: #0e1218;
+  --side: #141a22;
+  --panel: #161c25;
+  --line: #29323e;
+  --ink: #eff4fa;
+  --muted: #a0afc2;
+  --accent: #65e4c4;
+  --tint: #1b3535;
+  --bad: #ff817c;
+  --warn: #ffd593;
+  --quick: #8fa6ff;
+  --deep: #bd94ff;
+  --blue: #7aabff;
+  --idle: #2b3646;
+  --bit: #3a495c;
+  --panel-radius: 15px;
+  --control-radius: 9px;
+  --ui: "Segoe UI", "Open Sans", Arial, sans-serif;
+  --mono: Consolas, "Liberation Mono", monospace;
+  color: var(--ink);
+  background: var(--bg);
+  font-family: var(--ui);
+  font-variant-numeric: tabular-nums;
+}
+
+.light {
+  color-scheme: light;
+  --bg: #f4f6fa;
+  --side: white;
+  --panel: white;
+  --line: #dce1ea;
+  --ink: #162232;
+  --muted: #52647a;
+  --accent: #077761;
+  --tint: #dff6ee;
+  --bad: #b92936;
+  --warn: #905013;
+  --quick: #445cc8;
+  --deep: #8050c9;
+  --blue: #3765bd;
+  --idle: #dce1ea;
+  --bit: #cbd4df;
+}
+
+:is(button, select, input, summary):focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+.wordmark {
+  font-size: 24px;
+  font-weight: 700;
+  letter-spacing: -1px;
+  line-height: 1.2;
+}
+.wordmark > span {
+  color: var(--accent);
+}
+
+/* Most significant bit first. The text alongside gives the exact positions. */
+.bits {
+  display: grid;
+  grid-template-columns: repeat(32, minmax(0, 1fr));
+  gap: 3px;
+}
+.bits i {
+  height: 15px;
+  border-radius: 2px;
+  background: var(--bit);
+}
+.bits .flip {
+  background: var(--bad);
+  outline: 1px solid var(--bad);
+  outline-offset: 1px;
+}

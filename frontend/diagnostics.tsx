@@ -3,7 +3,15 @@ import type { Run } from "./main";
 import type { T } from "./checks";
 type Fault = NonNullable<Run["Faults"]>[number];
 
-export function Bits({ f, t }: { f: Fault; t: T }) {
+export function Bits({
+  f,
+  t,
+  showGrid = false,
+}: {
+  f: Fault;
+  t: T;
+  showGrid?: boolean;
+}) {
   const c = f.Changes;
   if (!c) return null;
   const n = c.ZeroToOne.length + c.OneToZero.length;
@@ -21,6 +29,37 @@ export function Bits({ f, t }: { f: Fault; t: T }) {
               {bits.join(", ")}
             </span>
           ),
+      )}
+      {showGrid && (
+        <div className="bitGrid" aria-hidden="true">
+          <div className="bits">
+            {Array.from({ length: 64 }, (_, i) => {
+              const bit = 63 - i;
+              const direction = c.ZeroToOne.includes(bit)
+                ? "0 → 1"
+                : c.OneToZero.includes(bit)
+                  ? "1 → 0"
+                  : "";
+              return (
+                <i
+                  key={bit}
+                  className={direction ? "flip" : undefined}
+                  title={
+                    t("Бит ", "Bit ") +
+                    bit +
+                    (direction ? " · " + direction : "")
+                  }
+                />
+              );
+            })}
+          </div>
+          <small>
+            {t(
+              "Верхний ряд — биты 63–32, нижний — 31–0.",
+              "Top row · bits 63–32. Bottom row · bits 31–0.",
+            )}
+          </small>
+        </div>
       )}
       {f.Rereads && (
         <span>

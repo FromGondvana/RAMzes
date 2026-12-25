@@ -1,6 +1,7 @@
 {
   "private": true,
   "scripts": {
+    "preview:boot": "node boot-preview/build.cjs",
     "build": "tsc --noEmit && vite build"
   },
   "dependencies": {

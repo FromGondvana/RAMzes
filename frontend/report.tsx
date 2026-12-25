@@ -54,7 +54,8 @@ function Measurements({ x, t }: { x: Run; t: T }) {
                 <i
                   style={{
                     width: (100 * v[key]) / max + "%",
-                    background: v.Threads === 1 ? "var(--accent)" : "#859bf7",
+                    background:
+                      v.Threads === 1 ? "var(--accent)" : "var(--blue)",
                   }}
                 />
                 <code>
@@ -99,7 +100,7 @@ function Details({ x, t }: { x: Run; t: T }) {
       )}
       {first && (
         <>
-          <Bits f={first} t={t} />
+          <Bits f={first} t={t} showGrid />
           <FaultMap x={x} t={t} />
         </>
       )}
@@ -271,7 +272,18 @@ function outcome(x: Run, t: T) {
     return {
       icon: TriangleAlert,
       tone: "bad",
-      title: t("Обнаружены ошибки", "Memory mismatches detected"),
+      title:
+        x.Status === "cancelled"
+          ? t(
+              "Проверка остановлена, найдены ошибки",
+              "Test stopped with mismatches",
+            )
+          : x.Status === "failed"
+            ? t(
+                "Сбой проверки, найдены ошибки",
+                "Test failed after detecting mismatches",
+              )
+            : t("Обнаружены ошибки", "Memory mismatches detected"),
     };
   if (x.Status === "completed")
     return bench

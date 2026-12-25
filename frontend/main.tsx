@@ -370,8 +370,8 @@ function App() {
       <aside>
         <h2>
           <img src="/branding/RAMzes.svg" width="44" height="44" alt="" />
-          <span>
-            <span className="good">RAM</span>zes
+          <span className="wordmark">
+            <span>RAM</span>zes
           </span>
         </h2>
         {pages.map((v, i) => {
@@ -380,6 +380,7 @@ function App() {
             <button
               key={i}
               className={page === i ? "active" : ""}
+              aria-current={page === i ? "page" : undefined}
               onClick={() => go(i)}
             >
               <Icon size={18} />

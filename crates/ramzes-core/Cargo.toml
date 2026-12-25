@@ -1,6 +1,6 @@
 [package]
 name = "ramzes-core"
-version = "0.3.0-alpha.4"
+version = "0.3.0"
 edition = "2024"
 description = "Allocation-free RAMzes memory diagnostic algorithms"
 publish = false
